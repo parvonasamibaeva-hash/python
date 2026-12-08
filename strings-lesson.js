@@ -429,14 +429,6 @@
     function codeBlock(code) {
       return '<pre class="strings-code">' + escapeHtml(code) + '</pre>';
     }
-    function selfCheck(question, answer) {
-      return '<details class="strings-theory-check">' +
-        '<summary>Проверь себя</summary>' +
-        '<p>' + question + '</p>' +
-        '<details class="strings-theory-answer"><summary>Показать ответ</summary><p>' + answer + '</p></details>' +
-        '</details>';
-    }
-
     return '<div class="strings-lesson strings-theory">' +
       '<p class="strings-lead">Строки — это текст в Python. Разберём тему по шагам: сначала научимся получать символы, затем перебирать строку, делать срезы и пользоваться методами.</p>' +
       '<div class="strings-theory-roadmap">' +
@@ -474,7 +466,6 @@
             codeBlock('s = "Py"\nprint(s + "thon")  # Python\nprint(s * 3)       # PyPyPy\nprint("th" in "Python")  # True') +
             '<p><code>+</code> соединяет строки, <code>*</code> повторяет строку, <code>in</code> проверяет, есть ли символ или часть текста внутри строки.</p></article>' +
           '<div class="strings-theory-note"><strong>Запомни:</strong> если обратиться к несуществующему индексу, Python выдаст ошибку <code>IndexError</code>. У строки длиной 6 нет символа с индексом 6.</div>' +
-          selfCheck('Выполни мысленно код:<br><code>s = "Python"</code><br><code>print(s[1], s[-1], len(s))</code><br>Что появится на экране?', 'Будет выведено <code>y n 6</code>: второй символ — y, последний — n, длина строки — 6.') +
         '</div>' +
       '</details>' +
 
@@ -505,7 +496,6 @@
             codeBlock('s = "2514"\ntotal = 0\nfor symbol in s:\n    total = total + int(symbol)\nprint(total)  # 12') +
           '</article>' +
           '<div class="strings-theory-note"><strong>Как выбрать способ перебора?</strong><br>Если нужен только символ — <code>for symbol in s</code>. Если нужно знать позицию символа или выбирать определённые индексы — <code>for i in range(len(s))</code>.</div>' +
-          selfCheck('Что выведет программа?<br><code>for symbol in "дом":</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print(symbol)</code>', 'Три строки: сначала <code>д</code>, затем <code>о</code>, затем <code>м</code>. Цикл проходит по строке слева направо.') +
         '</div>' +
       '</details>' +
 
@@ -526,7 +516,6 @@
               '<p>Отрицательный шаг означает, что мы движемся от конца строки к началу.</p></article>' +
           '</div>' +
           '<div class="strings-theory-note"><strong>Частые срезы:</strong><br><code>s[:5]</code> — первые пять символов;<br><code>s[-2]</code> — предпоследний символ;<br><code>s[1:-1]</code> — строка без первого и последнего символов;<br><code>s[::-1]</code> — строка в обратном порядке.</div>' +
-          selfCheck('Пусть <code>s = "Python"</code>. Что выведет <code>print(s[::2])</code>? А что выведет <code>print(s[::-1])</code>?', 'Первый срез выведет <code>Pto</code>, второй — <code>nohtyP</code>.') +
         '</div>' +
       '</details>' +
 
@@ -570,7 +559,6 @@
             codeBlock('day = 16\nweight = 96.8\ntarget = 96.8\nprint(f"#{day} ДЕНЬ: ТЕКУЩИЙ ВЕС = {weight} кг, ЦЕЛЬ по ВЕСУ = {target:.1f} кг")') +
             '<p>Запись <code>{target:.1f}</code> выводит число с одним знаком после точки. Это полезно, когда нужно оформить результат вычислений аккуратно.</p></article>' +
           '<div class="strings-theory-note"><strong>Какой инструмент выбрать?</strong><br>Нужно посчитать вхождения — <code>count()</code>.<br>Найти слово без учёта регистра — <code>lower()</code> вместе с <code>in</code>.<br>Проверить символ — <code>islower()</code> или <code>isdigit()</code>.<br>Посчитать слова — <code>split()</code> и <code>len()</code>.<br>Вставить значения в текст — f-строка.</div>' +
-          selfCheck('Что выведет код?<br><code>print("1111".count("11"))</code><br><code>print(len("one two".split()))</code>', 'Сначала <code>2</code>, затем <code>2</code>: в строке четыре единицы содержатся два непересекающихся фрагмента "11", а в тексте два слова.') +
         '</div>' +
       '</details>' +
 
@@ -677,71 +665,18 @@
       '<span class="strings-muted">Все 22 задачи открываются по порядку после подтверждения предыдущей.</span></div>';
   }
 
-  function openStringsLesson(requestedStep) {
+  function openStringsLesson() {
     const p = getProgress();
-    let step = Number(requestedStep || p.currentStep || 1);
-    if (!Number.isFinite(step) || step < 1 || step > 4) step = 1;
-    if (!canOpenStep(step, p)) {
-      step = !p.theoryDone ? 1 : (!p.experimentDone ? 2 : 3);
-    }
-    p.currentStep = step;
+    p.theoryDone = true;
     saveProgress();
-    if (typeof window.renderNav === 'function') window.renderNav();
-
-    const content = step === 1 ? theoryStepHtml()
-      : step === 2 ? experimentStepHtml(p)
-      : step === 3 ? quizStepHtml(p)
-      : tasksStepHtml();
 
     modalTitle.textContent = 'Занятие 11 · Строки';
     modalBody.innerHTML =
-      '<div class="strings-lesson-shell">' +
-        stepperHtml(step, p) +
-        content +
-        footerHtml(step, p) +
+      '<div class="strings-lesson-shell strings-theory-only">' +
+        theoryStepHtml() +
       '</div>';
     if (theoryModal) theoryModal.classList.add('strings-modal');
     openModal(theoryModal);
-
-    modalBody.querySelectorAll('[data-strings-step]').forEach(function (button) {
-      button.onclick = function () { openStringsLesson(Number(button.dataset.stringsStep)); };
-    });
-
-    const next = document.getElementById('stringsNextStep');
-    if (next) {
-      next.onclick = function () {
-        const current = getProgress();
-        if (step === 1) {
-          current.theoryDone = true;
-          current.currentStep = 2;
-        } else if (step === 2 && current.experimentDone) {
-          current.currentStep = 3;
-        } else if (step === 3 && current.quizDone) {
-          current.currentStep = 4;
-        } else if (step === 4) {
-          current.currentStep = 1;
-        }
-        saveProgress();
-        openStringsLesson(current.currentStep);
-      };
-    }
-
-    const experimentButton = document.getElementById('stringsOpenExperiment');
-    if (experimentButton) experimentButton.onclick = openStringsExperiment;
-
-    const quizButton = document.getElementById('stringsStartQuiz');
-    if (quizButton) quizButton.onclick = function () {
-      closeModal(theoryModal);
-      openQuiz(null, LESSON_ID);
-    };
-
-    modalBody.querySelectorAll('[data-strings-task]').forEach(function (button) {
-      button.onclick = function () {
-        const key = button.dataset.stringsTask;
-        closeModal(theoryModal);
-        selectTask(key);
-      };
-    });
   }
 
   function ensureReturnButton() {
@@ -1016,15 +951,7 @@
 
   const baseCloseQuiz = closeQuiz;
   window.closeQuiz = function () {
-    const quizView = document.getElementById('quizView');
-    const wasStringsQuiz = Number(activeQuizLesson) === LESSON_ID &&
-      quizView && quizView.style.display === 'block';
-    const result = baseCloseQuiz.apply(this, arguments);
-    if (wasStringsQuiz) {
-      const p = getProgress();
-      openStringsLesson(p.quizDone ? 4 : 3);
-    }
-    return result;
+    return baseCloseQuiz.apply(this, arguments);
   };
 
   const baseLeaveFreeTerminal = leaveFreeTerminal;
