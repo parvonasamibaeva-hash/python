@@ -18,7 +18,7 @@
     {
       id: 1,
       title: 'Задача 1. Найти запятую',
-      level: 'past',
+      level: 'base',
       stars: '',
       short: 'Используя индексатор, выведи символ запятой из заданной строки.',
       problem:
@@ -34,7 +34,7 @@
     {
       id: 2,
       title: 'Задача 2. Найти символ w',
-      level: 'past',
+      level: 'base',
       stars: '',
       short: 'Используя индексатор, выведи символ w из заданной строки.',
       problem:
@@ -51,8 +51,8 @@
     {
       id: 5,
       title: 'Задача 5. ФИО',
-      level: 'pro',
-      stars: '',
+      level: 'hard',
+      stars: '⭐⭐⭐',
       optional: true,
       short: 'Получи инициалы по трём введённым строкам.',
       problem:
