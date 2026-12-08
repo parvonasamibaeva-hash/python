@@ -231,7 +231,7 @@
     const doneText = p.quizDone
       ? '<div class="strings-callout"><strong>Повторение пройдено:</strong> ' +
         String(p.quizScore || 0) + ' из ' + String(p.quizTotal || 2) + ' правильных ответов.</div>'
-      : '<p class="strings-muted">После выбора ответа появится объяснение. Результат викторины сохранится в системе сайта и отправится преподавателю.</p>';
+      : '<p class="strings-muted">Впиши результат выполнения программы в поле. После проверки увидишь правильный ответ и объяснение.</p>';
     return '<div class="strings-lesson">' +
       '<p class="strings-lead">Проверь, понял ли ты индексацию и операции над строками. Сначала попробуй решить самостоятельно.</p>' +
       '<article class="strings-theory-card"><h4>Вопрос 1</h4>' +
@@ -427,20 +427,55 @@
 
   window.lesson12QuizQuestions = [
     {
+      type: 'text',
       q: 'Что покажет приведённый ниже код?',
       code: "s = 'abcdefg'\nprint(s[0] + s[2] + s[4] + s[6])",
-      options: ['aceg', 'bdf', 'abcdefg', 'произойдёт ошибка'],
-      correct: 0,
+      answer: 'aceg',
       why: 'Берём символы с индексами 0, 2, 4 и 6: a, c, e, g. Оператор + соединяет их в строку aceg.'
     },
     {
+      type: 'text',
       q: 'Что покажет приведённый ниже код?',
       code: "s = 'abcdefg'\nprint(s[0]*3 + s[-1]*3 + s[3]*2 + s[3]*2)",
-      options: ['aaagggdddd', 'aaagggdd', 'aaagggddd', 'произойдёт ошибка'],
-      correct: 0,
+      answer: 'aaagggdddd',
       why: 'Первый символ повторяется три раза: aaa. Последний — три раза: ggg. Символ с индексом 3 — d, он повторяется четыре раза: dddd. Всё объединяется в aaagggdddd.'
     }
   ];
+
+  window.answerQuizText = function (rawAnswer) {
+    if (quizState.answered) return;
+    const question = activeQuizQuestions[quizState.index];
+    if (!question || question.type !== 'text') return;
+    const answer = String(rawAnswer == null ? '' : rawAnswer).trim();
+    if (!answer) {
+      const input = document.getElementById('quizTextAnswer');
+      if (input) input.focus();
+      return;
+    }
+    const correct = answer === String(question.answer);
+    quizState.answered = true;
+    quizState.answers[quizState.index] = answer;
+    if (correct) quizState.score++;
+    const input = document.getElementById('quizTextAnswer');
+    const submit = document.getElementById('quizTextSubmit');
+    if (input) input.disabled = true;
+    if (submit) submit.disabled = true;
+    const feedback = document.getElementById('quizFeedback');
+    feedback.hidden = false;
+    feedback.className = 'quiz-feedback ' + (correct ? 'correct' : 'wrong');
+    feedback.innerHTML = (correct ? '✓ Правильно!' : '✗ Пока неверно.') +
+      '<div class="quiz-correct-answer">Правильный ответ: ' + escapeHtml(question.answer) + '</div>' +
+      '<div>' + escapeHtml(question.why) + '</div>';
+    document.getElementById('quizScoreText').textContent = quizScoreLabel();
+    const next = document.getElementById('quizNextButton');
+    if (quizState.index < activeQuizQuestions.length - 1) {
+      next.disabled = false;
+      next.textContent = 'Следующий вопрос →';
+    } else {
+      next.disabled = false;
+      next.textContent = 'Показать итог';
+    }
+  };
 
   const baseRenderNav = renderNav;
   window.renderNav = function () {
@@ -597,6 +632,10 @@
     '.strings-task-status.done{color:#16834f;font-weight:700}' +
     '.strings-progress-line{padding:9px 11px;background:#f2f5f8;border-radius:9px;margin:0 0 12px}' +
     '.strings-nav-note{font-size:11px;color:#667085;line-height:1.4;padding:7px 10px}' +
+    '.quiz-text-answer{display:flex;gap:9px;align-items:center;margin:12px 0}' +
+    '.quiz-text-answer input{flex:1;min-width:0;padding:12px 13px;border:1px solid #d2d8e0;border-radius:9px;font-size:14px;background:#fff;color:#202938}' +
+    '.quiz-text-answer button{padding:11px 15px;border:0;border-radius:9px;background:#216eae;color:#fff;font-weight:600;cursor:pointer}' +
+    '.quiz-text-answer button:disabled{opacity:.5;cursor:not-allowed}' +
     '.strings-return-button{display:block;margin:0 0 12px;padding:9px 13px;border:1px solid #d8e0e9;border-radius:9px;background:#f4f6f8;color:#253044;font-weight:600;cursor:pointer}' +
     '@media(max-width:650px){.strings-card-grid{grid-template-columns:1fr}.strings-step{flex-direction:column;gap:2px}.strings-footer{align-items:stretch;flex-wrap:wrap}.strings-footer .strings-btn{flex:1}.strings-task-head{align-items:flex-start;flex-direction:column}}';
   if (!document.getElementById(style.id)) document.head.appendChild(style);
