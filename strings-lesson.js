@@ -499,9 +499,15 @@
       theoryButton.textContent = '🧭 Интерактивный урок: строки';
       theoryButton.onclick = function () { openStringsLesson(); };
     }
-    body.querySelectorAll('.free-terminal-link,.level-title,.task-button,.task-locked-note,.quiz-nav-link').forEach(function (node) {
+    body.querySelectorAll('.free-terminal-link,.quiz-nav-link').forEach(function (node) {
       node.remove();
     });
+    const taskGateNote = body.querySelector('.task-locked-note');
+    if (taskGateNote && isStudent()) {
+      taskGateNote.textContent = getProgress().quizDone
+        ? 'Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.'
+        : 'Сначала пройди теорию, эксперимент и вопросы на повторение. После этого откроется первая задача.';
+    }
     if (!body.querySelector('.strings-nav-note')) {
       const note = document.createElement('div');
       note.className = 'strings-nav-note';
