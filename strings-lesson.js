@@ -548,7 +548,7 @@
         '<button type="button" class="strings-btn" id="stringsNextStep"' + (p.quizDone ? '' : ' disabled') + '>К задачам →</button></div>';
     }
     return '<div class="strings-footer"><button type="button" class="strings-btn secondary" data-strings-step="1">Вернуться к теории</button>' +
-      '<span class="strings-muted">Основные задачи обязательны, дополнительная — по желанию.</span></div>';
+      '<span class="strings-muted">Все 22 задачи открываются по порядку после подтверждения предыдущей.</span></div>';
   }
 
   function openStringsLesson(requestedStep) {
