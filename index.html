@@ -4406,10 +4406,10 @@ function startExecutionSafetyTimer(runId){if(activeRunTimeout)clearTimeout(activ
 function stopInteractiveRun(automatic=false){if(!interactiveRunButton.disabled)return;activeRunStopRequested=true;if(automatic)window.__pythonRunTimedOut=true;if(pendingTerminalInput){const pending=pendingTerminalInput;pendingTerminalInput=null;try{pending.reject(new Error('Выполнение остановлено пользователем.'))}catch(e){}}try{Sk.execLimit=1;Sk.execStart=0}catch(e){}terminalInputRow.hidden=true;terminalStatusLine.hidden=true;terminalInput.disabled=false;terminalEnterButton.disabled=false;terminalContinueButton.hidden=true;showStatus('warning',automatic?'⏱ Программа автоматически остановлена: превышено допустимое время выполнения.':'⏹ Останавливаем программу…');if(!automatic)appendTerminalLine('Остановка программы…');}
 async function runInteractive(){
  const manualInputValues=getStdinValues();if(manualInputValues.length)selectedTestInputs=manualInputValues;
- const runTaskForPassport=currentTask();if(window.SolutionPassport)SolutionPassport.recordEvent({accountId:passportAccountId(),taskId:runTaskForPassport.key,type:'run_started'});
+ const runTaskForPassport=freeTerminalLesson===null?currentTask():null;if(runTaskForPassport&&window.SolutionPassport)SolutionPassport.recordEvent({accountId:passportAccountId(),taskId:runTaskForPassport.key,type:'run_started'});
  const code=normalizeCode(editor.getValue());
  if(!code){showStatus('warning','Сначала напиши программу.');return}
- passportCheckpoint(runTaskForPassport,'run',null,code);
+ if(runTaskForPassport)passportCheckpoint(runTaskForPassport,'run',null,code);
  if(interactiveRunButton.disabled){showStatus('warning','Программа уже выполняется. Дождись завершения или останови её.');return}
  if(terminalTranscript.trim()){
   const clearPrevious=window.confirm('Очистить терминал перед новым запуском?\n\nНажми «ОК», чтобы очистить историю.\nНажми «Отмена», чтобы продолжить историю предыдущих запусков.');
@@ -4678,10 +4678,10 @@ function quizBonusTotal(){return activeQuizQuestions.filter(q=>q.bonus).length}
 function quizScoreLabel(){return activeQuizLesson===8?`${quizState.score} / ${quizMainTotal()} баллов · бонус: ${quizState.bonusScore} / ${quizBonusTotal()}`:`${quizState.score} правильных`}
 function quizResultScoreLabel(result){if(Number(result.lesson)!==8)return `${result.score} / ${result.total}`;return `${result.score} / ${result.total} · бонус: ${Number(result.bonusScore||0)} / ${Number(result.bonusTotal||2)}`}
 function openQuiz(e,lessonId=5){if(!lessonIsVisibleForCurrentStudent(lessonId)){showStatus('warning','Преподаватель пока не открыл это занятие.');return;}closeTeacherDashboard();
-  activeQuizLesson=lessonId;activeQuizQuestions=lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions)));
-  const quizKicker=document.querySelector(".quiz-kicker");if(quizKicker)quizKicker.textContent=lessonId===1?"ЗАНЯТИЕ 1 · ТЕОРИЯ":(lessonId===6?"ЗАНЯТИЕ 6 · ПОВТОРЕНИЕ":(lessonId===7?"ЗАНЯТИЕ 7 · ПОВТОРЕНИЕ":(lessonId===8?"ЗАНЯТИЕ 8 · ПОВТОРЕНИЕ":"ЗАНЯТИЕ 5 · ПОВТОРЕНИЕ")));
-  const quizHeading=document.querySelector("#quizView .quiz-hero h2");if(quizHeading)quizHeading.textContent=lessonId===1?"Викторина по теории":"Повторение изученного";
-  const quizIntro=document.querySelector("#quizView .quiz-hero p");if(quizIntro)quizIntro.textContent=lessonId===1?"Проверь, как ты понял(а) print(), input(), переменные и правила именования.":(lessonId===6?"10 вопросов по условным операторам if, elif, else и вложенным условиям. Сначала выбери ответ самостоятельно, затем увидишь объяснение.":(lessonId===7?"11 вопросов по циклу while, условиям и обработке кода. После выбора ты увидишь объяснение правильного ответа.":(lessonId===8?"10 основных вопросов и 2 бонусных по input(), условиям, циклам, break, random и цифрам числа. Не запускай код — попробуй рассуждать самостоятельно.":"10 вопросов по материалам предыдущих занятий. Сначала выбери ответ самостоятельно, затем сразу увидишь результат и объяснение.")));
+  activeQuizLesson=lessonId;activeQuizQuestions=lessonId===12?window.lesson12QuizQuestions:(lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions))));
+  const quizKicker=document.querySelector(".quiz-kicker");if(quizKicker)quizKicker.textContent=lessonId===12?"ЗАНЯТИЕ 12 · ЦИКЛ 1":(lessonId===1?"ЗАНЯТИЕ 1 · ТЕОРИЯ":(lessonId===6?"ЗАНЯТИЕ 6 · ПОВТОРЕНИЕ":(lessonId===7?"ЗАНЯТИЕ 7 · ПОВТОРЕНИЕ":(lessonId===8?"ЗАНЯТИЕ 8 · ПОВТОРЕНИЕ":"ЗАНЯТИЕ 5 · ПОВТОРЕНИЕ"))));
+  const quizHeading=document.querySelector("#quizView .quiz-hero h2");if(quizHeading)quizHeading.textContent=lessonId===12?"Повторение: индексация строк":(lessonId===1?"Викторина по теории":"Повторение изученного");
+  const quizIntro=document.querySelector("#quizView .quiz-hero p");if(quizIntro)quizIntro.textContent=lessonId===12?"Два вопроса по индексации и операциям над строками. Сначала попробуй предсказать результат, затем выбери ответ.":(lessonId===1?"Проверь, как ты понял(а) print(), input(), переменные и правила именования.":(lessonId===6?"10 вопросов по условным операторам if, elif, else и вложенным условиям. Сначала выбери ответ самостоятельно, затем увидишь объяснение.":(lessonId===7?"11 вопросов по циклу while, условиям и обработке кода. После выбора ты увидишь объяснение правильного ответа.":(lessonId===8?"10 основных вопросов и 2 бонусных по input(), условиям, циклам, break, random и цифрам числа. Не запускай код — попробуй рассуждать самостоятельно.":"10 вопросов по материалам предыдущих занятий. Сначала выбери ответ самостоятельно, затем сразу увидишь результат и объяснение."))));
   if(e){e.preventDefault();e.stopPropagation();}
   const quizView=document.getElementById('quizView');
   const taskView=document.getElementById('taskView');
@@ -5417,4 +5417,5 @@ document.addEventListener('click',function(e){
 })();
 </script>
 
+  <script src="strings-lesson.js"></script>
 </body></html>
