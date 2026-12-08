@@ -4850,7 +4850,7 @@ async function finishQuiz(){
   const resultBox=document.getElementById('quizResult');
   resultBox.hidden=false;
   const resultScore=activeQuizLesson===8?`${quizState.score} / ${mainTotal} · бонус: ${quizState.bonusScore} / ${bonusTotal}`:`${quizState.score} / ${activeQuizQuestions.length}`;
-  resultBox.innerHTML=`<div class="quiz-result-score">${resultScore}</div><div class="quiz-result-text"><strong>${escapeHtml(name)}</strong>, викторина закончена.<br>${quizState.score>=9?'Отличный результат!':quizState.score>=7?'Хороший результат!':'Ничего страшного — ошибки можно разобрать и попробовать ещё раз.'}<br><span style="display:inline-block;margin-top:8px;color:#596273;font-size:12px">${escapeHtml(sendStatus)}</span></div>`;
+  resultBox.innerHTML=`<div class="quiz-result-score">${resultScore}</div><div class="quiz-result-text"><strong>${escapeHtml(name)}</strong>, викторина закончена.<br>${(activeQuizLesson===12?(quizState.score===2?'Отличный результат!':quizState.score===1?'Хорошо! Разбери ошибку и попробуй ещё раз.':'Ничего страшного — вернись к теории и попробуй ещё раз.'):(quizState.score>=9?'Отличный результат!':quizState.score>=7?'Хороший результат!':'Ничего страшного — ошибки можно разобрать и попробовать ещё раз.'))}<br><span style="display:inline-block;margin-top:8px;color:#596273;font-size:12px">${escapeHtml(sendStatus)}</span></div>`;
   document.getElementById('quizQuestionArea').innerHTML='';
   document.getElementById('quizNextButton').hidden=true;
   document.getElementById('quizFinishButton').hidden=true;
