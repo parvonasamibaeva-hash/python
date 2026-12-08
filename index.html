@@ -4675,13 +4675,13 @@ let activeQuizQuestions=lesson5QuizQuestions;let activeQuizLesson=5;
 const quizState={index:0,score:0,bonusScore:0,answered:false,name:'',answers:[]};
 function quizMainTotal(){return activeQuizQuestions.filter(q=>!q.bonus).length}
 function quizBonusTotal(){return activeQuizQuestions.filter(q=>q.bonus).length}
-function quizScoreLabel(){return activeQuizLesson===8?`${quizState.score} / ${quizMainTotal()} баллов · бонус: ${quizState.bonusScore} / ${quizBonusTotal()}`:`${quizState.score} правильных`}
+function quizScoreLabel(){if(activeQuizLesson===8)return `${quizState.score} / ${quizMainTotal()} баллов · бонус: ${quizState.bonusScore} / ${quizBonusTotal()}`;if(activeQuizLesson===12)return quizState.score+' / '+quizMainTotal()+' правильных';return quizState.score+' правильных'}
 function quizResultScoreLabel(result){if(Number(result.lesson)!==8)return `${result.score} / ${result.total}`;return `${result.score} / ${result.total} · бонус: ${Number(result.bonusScore||0)} / ${Number(result.bonusTotal||2)}`}
 function openQuiz(e,lessonId=5){if(!lessonIsVisibleForCurrentStudent(lessonId)){showStatus('warning','Преподаватель пока не открыл это занятие.');return;}closeTeacherDashboard();
   activeQuizLesson=lessonId;activeQuizQuestions=lessonId===12?window.lesson12QuizQuestions:(lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions))));
   const quizKicker=document.querySelector(".quiz-kicker");if(quizKicker)quizKicker.textContent=lessonId===12?"ЗАНЯТИЕ 12 · ЦИКЛ 1":(lessonId===1?"ЗАНЯТИЕ 1 · ТЕОРИЯ":(lessonId===6?"ЗАНЯТИЕ 6 · ПОВТОРЕНИЕ":(lessonId===7?"ЗАНЯТИЕ 7 · ПОВТОРЕНИЕ":(lessonId===8?"ЗАНЯТИЕ 8 · ПОВТОРЕНИЕ":"ЗАНЯТИЕ 5 · ПОВТОРЕНИЕ"))));
   const quizHeading=document.querySelector("#quizView .quiz-hero h2");if(quizHeading)quizHeading.textContent=lessonId===12?"Повторение: индексация строк":(lessonId===1?"Викторина по теории":"Повторение изученного");
-  const quizIntro=document.querySelector("#quizView .quiz-hero p");if(quizIntro)quizIntro.textContent=lessonId===12?"Два вопроса по индексации и операциям над строками. Сначала попробуй предсказать результат, затем выбери ответ.":(lessonId===1?"Проверь, как ты понял(а) print(), input(), переменные и правила именования.":(lessonId===6?"10 вопросов по условным операторам if, elif, else и вложенным условиям. Сначала выбери ответ самостоятельно, затем увидишь объяснение.":(lessonId===7?"11 вопросов по циклу while, условиям и обработке кода. После выбора ты увидишь объяснение правильного ответа.":(lessonId===8?"10 основных вопросов и 2 бонусных по input(), условиям, циклам, break, random и цифрам числа. Не запускай код — попробуй рассуждать самостоятельно.":"10 вопросов по материалам предыдущих занятий. Сначала выбери ответ самостоятельно, затем сразу увидишь результат и объяснение."))));
+  const quizIntro=document.querySelector("#quizView .quiz-hero p");if(quizIntro)quizIntro.textContent=lessonId===12?"Два вопроса по индексации и операциям над строками. Сначала попробуй предсказать результат, затем впиши его в поле.":(lessonId===1?"Проверь, как ты понял(а) print(), input(), переменные и правила именования.":(lessonId===6?"10 вопросов по условным операторам if, elif, else и вложенным условиям. Сначала выбери ответ самостоятельно, затем увидишь объяснение.":(lessonId===7?"11 вопросов по циклу while, условиям и обработке кода. После выбора ты увидишь объяснение правильного ответа.":(lessonId===8?"10 основных вопросов и 2 бонусных по input(), условиям, циклам, break, random и цифрам числа. Не запускай код — попробуй рассуждать самостоятельно.":"10 вопросов по материалам предыдущих занятий. Сначала выбери ответ самостоятельно, затем сразу увидишь результат и объяснение."))));
   if(e){e.preventDefault();e.stopPropagation();}
   const quizView=document.getElementById('quizView');
   const taskView=document.getElementById('taskView');
@@ -4717,21 +4717,36 @@ function closeQuiz(e){
 function renderQuizQuestion(){
   const q=activeQuizQuestions[quizState.index];
   quizState.answered=false;
-  document.getElementById('quizProgressText').textContent=`Вопрос ${quizState.index+1} из ${activeQuizQuestions.length}`;
+  document.getElementById('quizProgressText').textContent='Вопрос '+(quizState.index+1)+' из '+activeQuizQuestions.length;
   document.getElementById('quizScoreText').textContent=quizScoreLabel();
-  document.getElementById('quizProgressFill').style.width=`${((quizState.index+1)/activeQuizQuestions.length)*100}%`;
+  document.getElementById('quizProgressFill').style.width=(((quizState.index+1)/activeQuizQuestions.length)*100)+'%';
   document.getElementById('quizNextButton').disabled=true;
   document.getElementById('quizFinishButton').hidden=true;
   const area=document.getElementById('quizQuestionArea');
   const letters=['A','B','C','D','E'];
-  area.innerHTML=`<div class="quiz-question-card">
-    <div class="quiz-question-number">ВОПРОС ${String(quizState.index+1).padStart(2,'0')}</div>
-    <div class="quiz-question-title">${escapeHtml(q.q)}</div>
-    <div class="quiz-code">${escapeHtml(q.code)}</div>
-    <div class="quiz-options">${q.options.map((opt,i)=>`<button class="quiz-option" data-option="${i}"><span class="quiz-option-letter">${letters[i]})</span><span>${escapeHtml(opt)}</span></button>`).join('')}</div>
-    <div id="quizFeedback" class="quiz-feedback" hidden></div>
-  </div>`;
-  area.querySelectorAll('.quiz-option').forEach(btn=>btn.onclick=()=>answerQuiz(Number(btn.dataset.option)));
+  const answerMarkup=q.type==='text'
+    ? '<div class="quiz-text-answer"><input id="quizTextAnswer" type="text" autocomplete="off" placeholder="Напишите ваш ответ здесь..."><button type="button" id="quizTextSubmit">Проверить</button></div>'
+    : '<div class="quiz-options">'+q.options.map((opt,i)=>'<button class="quiz-option" data-option="'+i+'"><span class="quiz-option-letter">'+letters[i]+')</span><span>'+escapeHtml(opt)+'</span></button>').join('')+'</div>';
+  area.innerHTML='<div class="quiz-question-card">'+
+    '<div class="quiz-question-number">ВОПРОС '+String(quizState.index+1).padStart(2,'0')+'</div>'+
+    '<div class="quiz-question-title">'+escapeHtml(q.q)+'</div>'+
+    '<div class="quiz-code">'+escapeHtml(q.code)+'</div>'+
+    answerMarkup+
+    '<div id="quizFeedback" class="quiz-feedback" hidden></div>'+
+  '</div>';
+  if(q.type==='text'){
+    const input=area.querySelector('#quizTextAnswer');
+    const submit=area.querySelector('#quizTextSubmit');
+    if(submit)submit.onclick=function(){window.answerQuizText(input?input.value:'');};
+    if(input){
+      input.addEventListener('keydown',function(event){
+        if(event.key==='Enter'){event.preventDefault();if(submit)submit.click();}
+      });
+      input.focus();
+    }
+  }else{
+    area.querySelectorAll('.quiz-option').forEach(btn=>btn.onclick=()=>answerQuiz(Number(btn.dataset.option)));
+  }
 }
 function answerQuiz(choice){
   if(quizState.answered)return;
@@ -4811,6 +4826,10 @@ async function finishQuiz(){
       const question=activeQuizQuestions[index];
       const letters=['A','B','C','D','E'];
       if(answer===undefined||answer===null)return '—';
+      if(question&&question.type==='text'){
+        const ok=String(answer).trim()===String(question.answer).trim();
+        return ok ? '✓ '+String(answer) : '✗ '+String(answer)+' → '+String(question.answer);
+      }
       const selected=letters[answer]||'—';
       const correct=letters[question.correct]||'—';
       return answer===question.correct ? `✓ ${selected}` : `✗ ${selected} → ${correct}`;
@@ -4847,9 +4866,25 @@ async function finishQuiz(){
 }
 function renderTeacherResults(){
   const box=document.getElementById('quizTeacherResults');
-  const results=readLocalJSON('python_quiz_results_v1',[]).slice().reverse();
+  const allResults=readLocalJSON('python_quiz_results_v1',[]);
+  const results=(Number(activeQuizLesson)===12?allResults.filter(r=>Number(r.lesson)===12):allResults).slice().reverse();
   if(!results.length){box.innerHTML='<div class="quiz-teacher-subtitle">Пока никто не проходил викторину.</div>';return}
-  box.innerHTML=results.map(r=>{const details=(r.answers||[]).map((a,i)=>{const q=activeQuizQuestions[i];if(!q)return '';const letter=['A','B','C','D','E'][a];const ok=a===q.correct;return `<div style="padding:5px 0"><strong>${i+1}.</strong> ${ok?'✓':'✗'} выбран ${letter||'—'}; правильный ${['A','B','C','D','E'][q.correct]}</div>`}).join('');return `<details class="quiz-result-row"><summary><span class="quiz-result-name">${escapeHtml(r.name)}</span><span class="quiz-result-score-cell">${escapeHtml(quizResultScoreLabel(r))}</span><span class="quiz-result-date">${escapeHtml(r.date)}</span></summary><div style="grid-column:1/-1;padding-top:8px;color:#606a79;font-size:12px;line-height:1.5">${details}</div></details>`}).join('');
+  box.innerHTML=results.map(r=>{
+    const details=(r.answers||[]).map((a,i)=>{
+      const q=activeQuizQuestions[i];
+      if(!q)return '';
+      if(q.type==='text'){
+        const ok=String(a).trim()===String(q.answer).trim();
+        return '<div style="padding:5px 0"><strong>'+(i+1)+'.</strong> '+(ok?'✓':'✗')+
+          ' введено «'+escapeHtml(a)+'»; правильный ответ «'+escapeHtml(q.answer)+'»</div>';
+      }
+      const letter=['A','B','C','D','E'][a];
+      const ok=a===q.correct;
+      return '<div style="padding:5px 0"><strong>'+(i+1)+'.</strong> '+(ok?'✓':'✗')+
+        ' выбран '+(letter||'—')+'; правильный '+(['A','B','C','D','E'][q.correct]||'—')+'</div>';
+    }).join('');
+    return '<details class="quiz-result-row"><summary><span class="quiz-result-name">'+escapeHtml(r.name)+'</span><span class="quiz-result-score-cell">'+escapeHtml(quizResultScoreLabel(r))+'</span><span class="quiz-result-date">'+escapeHtml(r.date)+'</span></summary><div style="grid-column:1/-1;padding-top:8px;color:#606a79;font-size:12px;line-height:1.5">'+details+'</div></details>';
+  }).join('');
 }
 function toggleTeacherResults(){
   const box=document.getElementById('quizTeacherResults');
