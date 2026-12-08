@@ -499,21 +499,74 @@
       theoryButton.textContent = '🧭 Интерактивный урок: строки';
       theoryButton.onclick = function () { openStringsLesson(); };
     }
-    body.querySelectorAll('.free-terminal-link,.quiz-nav-link').forEach(function (node) {
-      node.remove();
+
+    // В боковом меню показываем весь маршрут занятия, даже если задачи пока закрыты.
+    // Доступность проверяется отдельно при нажатии и не меняет порядок открытия задач.
+    body.querySelectorAll('.free-terminal-link,.quiz-nav-link,.level-title,.task-button,.task-locked-note,.strings-nav-note')
+      .forEach(function (node) { node.remove(); });
+
+    const routeNote = document.createElement('div');
+    routeNote.className = 'strings-nav-note';
+    routeNote.textContent = 'Сначала интерактивный урок: теория → эксперимент → повторение. Затем решай задачи сверху вниз.';
+    body.appendChild(routeNote);
+
+    const taskSectionTitle = document.createElement('div');
+    taskSectionTitle.className = 'level-title';
+    taskSectionTitle.textContent = 'ЗАДАЧИ';
+    body.appendChild(taskSectionTitle);
+
+    const visibleTasks = lesson11Tasks.filter(function (task) {
+      return !(isStudent() && task.hiddenFromStudent === true);
     });
-    const taskGateNote = body.querySelector('.task-locked-note');
-    if (taskGateNote && isStudent()) {
-      taskGateNote.textContent = getProgress().quizDone
-        ? 'Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.'
-        : 'Сначала пройди теорию, эксперимент и вопросы на повторение. После этого откроется первая задача.';
-    }
-    if (!body.querySelector('.strings-nav-note')) {
-      const note = document.createElement('div');
-      note.className = 'strings-nav-note';
-      note.textContent = 'Теория → эксперимент → повторение → задачи';
-      body.appendChild(note);
-    }
+    const groupLabels = {
+      base: 'БАЗОВЫЙ УРОВЕНЬ',
+      medium: 'СРЕДНИЙ УРОВЕНЬ',
+      hard: 'СУПЕР / ДОПОЛНИТЕЛЬНЫЕ',
+      boss: 'BOSS',
+      homework: 'ДОМАШНЕЕ ЗАДАНИЕ'
+    };
+    ['base', 'medium', 'hard', 'boss', 'homework'].forEach(function (level) {
+      const tasks = visibleTasks.filter(function (task) { return task.level === level; });
+      if (!tasks.length) return;
+
+      const levelTitle = document.createElement('div');
+      levelTitle.className = 'level-title';
+      levelTitle.textContent = groupLabels[level];
+      body.appendChild(levelTitle);
+
+      tasks.forEach(function (task) {
+        const available = !isStudent() ||
+          (typeof window.taskIsAvailable === 'function' && window.taskIsAvailable(task));
+        const locked = isStudent() && !available;
+        const solved = taskCompletionConfirmed(task);
+        const manuallyOpened = taskManuallyOpened(task);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'task-button' +
+          (task.key === state.currentKey ? ' active' : '') +
+          (solved ? ' solved' : '') +
+          (locked ? ' strings-task-locked' : '');
+        button.innerHTML =
+          '<span class="task-stars">' + (task.stars || '') + '</span>' +
+          '<span>' + escapeHtml(task.title) + '</span>' +
+          '<span class="task-manual-open" title="' +
+            (manuallyOpened ? 'Открыто преподавателем' : (locked ? 'Пока закрыта' : '')) +
+          '">' + (locked ? '🔒' : (manuallyOpened ? '🔓' : '')) + '</span>' +
+          '<span class="task-check">' + (solved ? '✓' : '') + '</span>';
+
+        if (locked) {
+          const message = !getProgress().quizDone
+            ? 'Сначала пройди интерактивный урок: теория, эксперимент и повторение.'
+            : 'Сначала реши предыдущую задачу и дождись подтверждения сохранения результата.';
+          button.title = message;
+          button.setAttribute('aria-disabled', 'true');
+          button.onclick = function () { showStatus('warning', message); };
+        } else {
+          button.onclick = function () { selectTask(task.key); };
+        }
+        body.appendChild(button);
+      });
+    });
   };
 
   const baseTheoryButtonClick = theoryButton.onclick;
@@ -634,6 +687,9 @@
     '.quiz-text-answer button{padding:11px 15px;border:0;border-radius:9px;background:#216eae;color:#fff;font-weight:600;cursor:pointer}' +
     '.quiz-text-answer button:disabled{opacity:.5;cursor:not-allowed}' +
     '.strings-return-button{display:block;margin:0 0 12px;padding:9px 13px;border:1px solid #d8e0e9;border-radius:9px;background:#f4f6f8;color:#253044;font-weight:600;cursor:pointer}' +
+    '.task-button.strings-task-locked{color:#9aa3b3;opacity:.78;cursor:not-allowed}' +
+    '.task-button.strings-task-locked:hover{background:transparent}' +
+    '.task-button.strings-task-locked .task-stars{opacity:.55}' +
     '@media(max-width:650px){.strings-card-grid{grid-template-columns:1fr}.strings-step{flex-direction:column;gap:2px}.strings-footer{align-items:stretch;flex-wrap:wrap}.strings-footer .strings-btn{flex:1}.strings-task-head{align-items:flex-start;flex-direction:column}}';
   if (!document.getElementById(style.id)) document.head.appendChild(style);
 
