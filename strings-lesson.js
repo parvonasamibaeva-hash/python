@@ -99,7 +99,12 @@
       allTasks.push(task);
     });
   }
+  lessons.sort(function (a, b) { return Number(a.id) - Number(b.id); });
+  allTasks.sort(function (a, b) {
+    return Number(a.lessonId) - Number(b.lessonId) || Number(a.order || 0) - Number(b.order || 0);
+  });
 
+  state.openLessons = state.openLessons || {};
   if (state.openLessons[LESSON_ID] === undefined) {
     state.openLessons[LESSON_ID] = true;
     saveState();
@@ -189,7 +194,7 @@
         '<article class="strings-theory-card"><h4>2. Длина строки</h4>' +
           '<p>Функция <code>len()</code> считает количество символов.</p>' +
           '<pre class="strings-code">' + escapeHtml(code2) + '</pre>' +
-          '<p class="strings-muted">Для строки Python результат будет 6.</p></article>' +
+          '<p class="strings-muted">Для строки Python результат будет 6. У пустой строки длина равна 0.</p></article>' +
         '<article class="strings-theory-card"><h4>3. Операции со строками</h4>' +
           '<p><code>+</code> — соединяет строки. <code>*</code> — повторяет. <code>in</code> — проверяет, есть ли часть текста внутри строки.</p>' +
           '<pre class="strings-code">' + escapeHtml(code3) + '</pre></article>' +
@@ -211,7 +216,7 @@
           '<li>Замени слово <code>Python</code> на своё имя или другое слово из нескольких букв.</li>' +
           '<li>Добавь вывод третьего символа: <code>s[2]</code>.</li>' +
           '<li>Добавь вывод предпоследнего символа: <code>s[-2]</code>.</li>' +
-          '<li>Попробуй обратиться к <code>s[20]</code>. Посмотри, какая ошибка появится.</li>' +
+          '<li>Попробуй обратиться к <code>s[20]</code>. Посмотри, какая ошибка появится.</li><li>Удали эту строку и запусти программу ещё раз без ошибки.</li>' +
         '</ol>' +
         '<p class="strings-muted">Код эксперимента сохранится отдельно от решений задач. Редактор и терминал — те же, что используются на остальных занятиях.</p>' +
       '</article>' +
@@ -439,6 +444,11 @@
 
   const baseRenderNav = renderNav;
   window.renderNav = function () {
+    lessons.sort(function (a, b) { return Number(a.id) - Number(b.id); });
+    allTasks.sort(function (a, b) {
+      return Number(a.lessonId) - Number(b.lessonId) || Number(a.order || 0) - Number(b.order || 0);
+    });
+    if (state.openLessons[LESSON_ID] === undefined) { state.openLessons[LESSON_ID] = true; saveState(); }
     baseRenderNav();
     const nav = document.getElementById('lessonNav');
     if (!nav) return;
@@ -465,6 +475,7 @@
     }
   };
 
+  const baseTheoryButtonClick = theoryButton.onclick;
   const baseLoadTask = loadTask;
   window.loadTask = function () {
     const result = baseLoadTask.apply(this, arguments);
@@ -474,6 +485,7 @@
         theoryButton.onclick = function () { openStringsLesson(); };
       } else {
         theoryButton.textContent = '📖 Теория занятия';
+        if (baseTheoryButtonClick) theoryButton.onclick = baseTheoryButtonClick;
       }
     } catch (error) {}
     return result;
