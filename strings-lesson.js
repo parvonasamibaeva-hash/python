@@ -533,14 +533,14 @@
       '<details class="strings-theory-topic">' +
         '<summary><span class="strings-theory-number">04</span><span class="strings-theory-heading">Методы строк, проверки и форматирование</span><span class="strings-theory-tag">Инструменты</span></summary>' +
         '<div class="strings-theory-content">' +
-          '<p>Методы помогают быстро проверить строку или посчитать нужные символы. Метод записывается после строки через точку.</p>' +
+          '<p>Методы помогают быстро проверить строку или посчитать нужные символы. Метод записывается после строки через точку. Оператор in — отдельная проверка: он записывается между двумя значениями.</p>' +
           '<div class="strings-theory-method-grid">' +
             '<article class="strings-theory-method"><code>count("x")</code><p>Считает, сколько раз символ или часть текста встречается в строке.</p></article>' +
             '<article class="strings-theory-method"><code>lower()</code><p>Переводит буквы строки в нижний регистр.</p></article>' +
             '<article class="strings-theory-method"><code>islower()</code><p>Проверяет, является ли символ строчной буквой.</p></article>' +
             '<article class="strings-theory-method"><code>isdigit()</code><p>Проверяет, является ли символ цифрой.</p></article>' +
             '<article class="strings-theory-method"><code>split()</code><p>Разбивает строку на список слов.</p></article>' +
-            '<article class="strings-theory-method"><code>in</code><p>Проверяет, содержится ли символ или подстрока в строке.</p></article>' +
+            '<article class="strings-theory-method"><code>оператор in</code><p>Проверяет, содержится ли символ или подстрока в строке.</p></article>' +
           '</div>' +
           '<article class="strings-theory-example"><h5>Посчитать количество символов</h5>' +
             codeBlock('s = "+*hello_world*+"\nprint(s.count("+"))  # 2\nprint(s.count("*"))  # 2') +
@@ -553,6 +553,10 @@
               codeBlock('s = "a7b2!"\nfor symbol in s:\n    if symbol.isdigit():\n        print(symbol)') +
               '<p><code>isdigit()</code> вернёт <code>True</code> для цифр 7 и 2. Для букв и знаков — <code>False</code>.</p></article>' +
           '</div>' +
+          '<article class="strings-theory-example"><h5>Проверить гласные и согласные</h5>' +
+            '<p>Оператор <code>in</code> проверяет, входит ли символ в строку с набором букв. Так можно разделить гласные и согласные.</p>' +
+            codeBlock('vowels = "ауоыиэяюе"\nconsonants = "бвгджзйклмнпрстфхцчшщ"\ns = input().lower()\nvowels_count = 0\nconsonants_count = 0\nfor symbol in s:\n    if symbol in vowels:\n        vowels_count += 1\n    elif symbol in consonants:\n        consonants_count += 1') +
+            '<p>Знаки препинания, пробелы и буква ё не попадут ни в один из двух счётчиков.</p></article>' +
           '<div class="strings-theory-columns">' +
             '<article class="strings-theory-example"><h5>Посчитать строчные буквы</h5>' +
               codeBlock('s = "abcAB"\ncount = 0\nfor symbol in s:\n    if symbol.islower():\n        count += 1\nprint(count)  # 3') +
@@ -570,6 +574,7 @@
         '</div>' +
       '</details>' +
 
+      '<div class="strings-theory-note"><strong>Где пригодятся эти темы в задачнике?</strong><br>Индексы — задачи 1–5; перебор строки — задачи 3, 4, 6, 7, 9, 17 и 21; срезы — задачи 10–15; методы и проверки — задачи 8–9 и 16–21; форматирование — задача 22.</div>' +
       '<div class="strings-theory-finish"><strong>Главная мысль:</strong> строка — это последовательность символов. Мы можем обратиться к символу по индексу, перебрать строку циклом, взять нужную часть срезом, проверить или посчитать символы методами и красиво вывести результат.</div>' +
       '</div>';
   }
