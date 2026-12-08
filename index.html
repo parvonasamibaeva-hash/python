@@ -4675,7 +4675,7 @@ let activeQuizQuestions=lesson5QuizQuestions;let activeQuizLesson=5;
 const quizState={index:0,score:0,bonusScore:0,answered:false,name:'',answers:[]};
 function quizMainTotal(){return activeQuizQuestions.filter(q=>!q.bonus).length}
 function quizBonusTotal(){return activeQuizQuestions.filter(q=>q.bonus).length}
-function quizScoreLabel(){if(activeQuizLesson===8)return `${quizState.score} / ${quizMainTotal()} баллов · бонус: ${quizState.bonusScore} / ${quizBonusTotal()}`;if(activeQuizLesson===12)return quizState.score+' / '+quizMainTotal()+' правильных';return quizState.score+' правильных'}
+function quizScoreLabel(){if(activeQuizLesson===8)return `${quizState.score} / ${quizMainTotal()} баллов · бонус: ${quizState.bonusScore} / ${quizBonusTotal()}`;if(activeQuizLesson===11)return quizState.score+' / '+quizMainTotal()+' правильных';return quizState.score+' правильных'}
 function quizResultScoreLabel(result){if(Number(result.lesson)!==8)return `${result.score} / ${result.total}`;return `${result.score} / ${result.total} · бонус: ${Number(result.bonusScore||0)} / ${Number(result.bonusTotal||2)}`}
 function openQuiz(e,lessonId=5){if(!lessonIsVisibleForCurrentStudent(lessonId)){showStatus('warning','Преподаватель пока не открыл это занятие.');return;}closeTeacherDashboard();
   activeQuizLesson=lessonId;activeQuizQuestions=lessonId===11?window.lesson11QuizQuestions:(lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions))));
