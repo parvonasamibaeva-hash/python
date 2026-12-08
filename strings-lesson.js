@@ -234,7 +234,7 @@
       tests: [
         { input: ['abcABCD12345'], expected: '3' },
         { input: ['gggggggg1212321ABCDECE'], expected: '8' },
-        { input: ['2376423745dhhdhdPPPP'], expected: '6' },
+        { input: ['2376423745dhhdhPPPP'], expected: '5' },
         { input: ['1v2b3n4m5k6h7GDFGDFd'], expected: '7' },
         { input: ['a7+Fb-%fdD$'], expected: '4' }
       ]
