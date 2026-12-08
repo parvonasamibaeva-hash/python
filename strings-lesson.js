@@ -869,20 +869,31 @@
     if (!item) return;
     const body = item.querySelector('.lesson-body');
     if (!body) return;
-    const theoryButton = body.querySelector('.lesson-theory-link:not(.free-terminal-link)');
-    if (theoryButton) {
-      theoryButton.textContent = '🧭 Интерактивный урок: строки';
-      theoryButton.onclick = function () { openStringsLesson(); };
-    }
-
-    // В боковом меню показываем весь маршрут занятия, даже если задачи пока закрыты.
-    // Доступность проверяется отдельно при нажатии и не меняет порядок открытия задач.
-    body.querySelectorAll('.free-terminal-link,.quiz-nav-link,.level-title,.task-button,.task-locked-note,.strings-nav-note')
+    // У занятия 11 две отдельные точки входа: теория и повторение.
+    // Удаляем старую объединённую кнопку и стандартные элементы навигации,
+    // чтобы не показывать дубли и не менять список задач.
+    body.querySelectorAll('.lesson-theory-link:not(.free-terminal-link),.free-terminal-link,.quiz-nav-link,.level-title,.task-button,.task-locked-note,.strings-nav-note')
       .forEach(function (node) { node.remove(); });
+
+    const theoryNavButton = document.createElement('button');
+    theoryNavButton.type = 'button';
+    theoryNavButton.className = 'lesson-theory-link strings-nav-action';
+    theoryNavButton.textContent = '📖 Теория';
+    theoryNavButton.title = 'Открыть теорию занятия 11: строки';
+    theoryNavButton.onclick = function () { openStringsLesson(1); };
+    body.appendChild(theoryNavButton);
+
+    const reviewNavButton = document.createElement('button');
+    reviewNavButton.type = 'button';
+    reviewNavButton.className = 'lesson-theory-link strings-nav-action';
+    reviewNavButton.textContent = '🧠 Повторение изученного';
+    reviewNavButton.title = 'Проверить знания по теме «Строки»';
+    reviewNavButton.onclick = function () { openQuiz(null, LESSON_ID); };
+    body.appendChild(reviewNavButton);
 
     const routeNote = document.createElement('div');
     routeNote.className = 'strings-nav-note';
-    routeNote.textContent = 'Сначала интерактивный урок: теория → эксперимент → повторение. Затем решай задачи сверху вниз.';
+    routeNote.textContent = 'Сначала изучи теорию, затем пройди повторение. После этого решай задачи сверху вниз.';
     body.appendChild(routeNote);
 
     const taskSectionTitle = document.createElement('div');
@@ -931,7 +942,7 @@
 
         if (locked) {
           const message = !getProgress().quizDone
-            ? 'Сначала пройди интерактивный урок: теория, эксперимент и повторение.'
+            ? 'Сначала изучи теорию и пройди повторение изученного.'
             : 'Сначала реши предыдущую задачу и дождись подтверждения сохранения результата.';
           button.title = message;
           button.setAttribute('aria-disabled', 'true');
@@ -1061,6 +1072,8 @@
     '.strings-task-status{font-size:11px;color:#667085;white-space:nowrap}' +
     '.strings-task-status.done{color:#16834f;font-weight:700}' +
     '.strings-progress-line{padding:9px 11px;background:#f2f5f8;border-radius:9px;margin:0 0 12px}' +
+    '.strings-nav-action{display:block;width:100%;text-align:left;font-weight:700}' +
+    '.strings-nav-action:hover{background:#3a4355;color:#fff}' +
     '.strings-nav-note{font-size:11px;color:#667085;line-height:1.4;padding:7px 10px}' +
     '.quiz-text-answer{display:flex;gap:9px;align-items:center;margin:12px 0}' +
     '.quiz-text-answer input{flex:1;min-width:0;padding:12px 13px;border:1px solid #d2d8e0;border-radius:9px;font-size:14px;background:#fff;color:#202938}' +
