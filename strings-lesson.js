@@ -312,6 +312,7 @@
     }
     p.currentStep = step;
     saveProgress();
+    if (typeof window.renderNav === 'function') window.renderNav();
 
     const content = step === 1 ? theoryStepHtml()
       : step === 2 ? experimentStepHtml(p)
