@@ -1,10 +1,10 @@
-/* Занятие 12. Строки — цикл 1.
+/* Занятие 11. Строки — цикл 1.
    Использует существующие CodeMirror, Skulpt, терминал, автопроверку и сохранение сайта. */
 (function () {
   'use strict';
 
-  const LESSON_ID = 12;
-  const EXPERIMENT_KEY = '12-exp1';
+  const LESSON_ID = 11;
+  const EXPERIMENT_KEY = '11-exp1';
   const EXPERIMENT_CODE =
     "s = 'Python'\n" +
     "print('Длина:', len(s))\n" +
@@ -14,7 +14,7 @@
     "print('Повторение:', s * 2)\n" +
     "print('Есть ли th?', 'th' in s)\n";
 
-  const lesson12Tasks = [
+  const lesson11Tasks = [
     {
       id: 1,
       title: 'Задача 1. Найти запятую',
@@ -45,7 +45,7 @@
       starter: 's = "In 2010, someone paid 10k Bitcoin for two pizzas."\n',
       hint: 'Символ w находится в слове two. Посчитай его индекс от начала всей строки.',
       theory: 'Чтобы получить символ, обратись к строке по индексу: s[индекс].',
-      unlockAfterKeys: ['12-1'],
+      unlockAfterKeys: ['11-1'],
       tests: [{ input: [], expected: 'w' }]
     },
     {
@@ -66,7 +66,7 @@
       starter: '',
       hint: 'Считай три строки через input(). Для получения первой буквы используй индекс [0]. Вспомни порядок вывода из примера.',
       theory: 'input() возвращает строку. Первый символ строки можно получить с помощью индекса [0].',
-      unlockAfterKeys: ['12-1', '12-2'],
+      unlockAfterKeys: ['11-1', '11-2'],
       tests: [
         { input: ['Тимур', 'Гуев', 'Асхарбекович'], expected: 'ГТА' },
         { input: ['Светлана', 'Гергиева', 'Георгиевна'], expected: 'ГСГ' },
@@ -79,11 +79,11 @@
   if (!lessons.some(function (item) { return Number(item.id) === LESSON_ID; })) {
     const lesson = {
       id: LESSON_ID,
-      title: 'Занятие 12',
+      title: 'Занятие 11',
       status: 'published',
       accessDefault: false,
       subtitle: 'Строки: работа с текстом и обработка строк',
-      tasks: lesson12Tasks,
+      tasks: lesson11Tasks,
       theory: [
         ['Строка', 'Строка — текст в одинарных или двойных кавычках. Пустая строка записывается как пустые кавычки. input() возвращает строку.'],
         ['Длина и операции', 'len() определяет длину строки. Оператор + объединяет строки, * повторяет строку, in проверяет наличие подстроки.'],
@@ -91,7 +91,7 @@
       ]
     };
     lessons.push(lesson);
-    lesson12Tasks.forEach(function (task, index) {
+    lesson11Tasks.forEach(function (task, index) {
       task.lessonId = LESSON_ID;
       task.order = index + 1;
       task.diagnostics = {};
@@ -106,7 +106,7 @@
 
   state.openLessons = state.openLessons || {};
   if (state.openLessons[LESSON_ID] === undefined) {
-    state.openLessons[LESSON_ID] = true;
+    state.openLessons[LESSON_ID] = false;
     saveState();
   }
 
@@ -117,7 +117,7 @@
     const identity = authSession && authSession.accountId
       ? String(authSession.accountId)
       : (authSession && authSession.role ? String(authSession.role) : 'preview');
-    return 'python_strings_lesson12_progress_v1_' + identity;
+    return 'python_strings_lesson11_progress_v1_' + identity;
   }
 
   function getProgress() {
@@ -263,23 +263,23 @@
   }
 
   function tasksStepHtml() {
-    const mainDone = ['12-1', '12-2'].filter(function (key) {
+    const mainDone = ['11-1', '11-2'].filter(function (key) {
       const task = allTasks.find(function (item) { return item.key === key; });
       return task && taskCompletionConfirmed(task);
     }).length;
-    const extraTask = allTasks.find(function (item) { return item.key === '12-5'; });
+    const extraTask = allTasks.find(function (item) { return item.key === '11-5'; });
     const extraDone = extraTask && taskCompletionConfirmed(extraTask);
     return '<div class="strings-lesson">' +
       '<p class="strings-lead">Теперь напиши программы самостоятельно. Для запуска и проверки используется обычный редактор Python и терминал сайта.</p>' +
       '<div class="strings-progress-line"><strong>Основные задачи: ' + mainDone + ' / 2</strong></div>' +
       '<h4 class="strings-section-title">Основные задачи — обязательные</h4>' +
       '<div class="strings-task-list">' +
-        taskCardHtml('12-1', '№1. Найти запятую', 'Получи запятую из заданной строки с помощью индекса.', false) +
-        taskCardHtml('12-2', '№2. Найти символ w', 'Найди индекс символа w и выведи этот символ.', false) +
+        taskCardHtml('11-1', '№1. Найти запятую', 'Получи запятую из заданной строки с помощью индекса.', false) +
+        taskCardHtml('11-2', '№2. Найти символ w', 'Найди индекс символа w и выведи этот символ.', false) +
       '</div>' +
       '<h4 class="strings-section-title strings-extra-title">Дополнительная задача</h4>' +
       '<div class="strings-task-list">' +
-        taskCardHtml('12-5', '№5. ФИО', 'Считай имя, фамилию и отчество. Выведи инициалы в порядке фамилия, имя, отчество.', true) +
+        taskCardHtml('11-5', '№5. ФИО', 'Считай имя, фамилию и отчество. Выведи инициалы в порядке фамилия, имя, отчество.', true) +
       '</div>' +
       '<p class="strings-muted">Дополнительная задача не блокирует переход к следующему учебному циклу.</p>' +
       (extraDone ? '<div class="strings-callout">Дополнительная задача тоже решена. Отличная работа!</div>' : '') +
@@ -318,7 +318,7 @@
       : step === 3 ? quizStepHtml(p)
       : tasksStepHtml();
 
-    modalTitle.textContent = 'Занятие 12 · Строки';
+    modalTitle.textContent = 'Занятие 11 · Строки';
     modalBody.innerHTML =
       '<div class="strings-lesson-shell">' +
         stepperHtml(step, p) +
@@ -391,7 +391,7 @@
       p.currentStep = 3;
       saveProgress();
       button.hidden = true;
-      state.currentKey = '12-1';
+      state.currentKey = '11-1';
       saveState();
       leaveFreeTerminal();
       openStringsLesson(3);
@@ -418,14 +418,14 @@
     state.freeTerminalCodes = freeTerminalCodes;
     saveState();
     editor.setValue(freeTerminalCodes[EXPERIMENT_KEY]);
-    lessonBadge.textContent = 'ЗАНЯТИЕ 12 · ЭКСПЕРИМЕНТ';
+    lessonBadge.textContent = 'ЗАНЯТИЕ 11 · ЭКСПЕРИМЕНТ';
     taskTitle.textContent = 'Эксперимент: знакомство со строкой';
     taskShort.textContent = 'Измени код, запусти его и проверь, как работают длина, индексы и операции со строками.';
     ensureReturnButton();
     editor.focus();
   }
 
-  window.lesson12QuizQuestions = [
+  window.lesson11QuizQuestions = [
     {
       type: 'text',
       q: 'Что покажет приведённый ниже код?',
@@ -489,7 +489,7 @@
     if (!nav) return;
     const item = Array.from(nav.querySelectorAll('.lesson')).find(function (node) {
       const title = node.querySelector('.lesson-head-title strong');
-      return title && title.textContent.indexOf('Занятие 12') >= 0;
+      return title && title.textContent.indexOf('Занятие 11') >= 0;
     });
     if (!item) return;
     const body = item.querySelector('.lesson-body');
@@ -535,16 +535,7 @@
     return baseTaskIsAvailable(task);
   };
 
-  window.firstAvailableStudentTask = function () {
-    const available = allTasks.filter(function (task) {
-      return lessonIsVisibleForCurrentStudent(task.lessonId) && taskIsAvailable(task);
-    });
-    return available.find(function (task) {
-      return task.optional !== true && !taskCompletionConfirmed(task);
-    }) || available.find(function (task) {
-      return !taskCompletionConfirmed(task);
-    }) || available[available.length - 1] || null;
-  };
+
 
   const baseRunInteractive = runInteractive;
   const stringsRunInteractive = async function () {
