@@ -426,30 +426,151 @@
   }
 
   function theoryStepHtml() {
-    const code1 = "name = 'Аня'\ncity = \"Москва\"\nempty = ''\ntext = input()";
-    const code2 = "s = 'Python'\nprint(len(s))";
-    const code3 = "s = 'Py'\nprint(s + 'thon')\nprint(s * 3)\nprint('Py' in s)";
-    const code4 = "s = 'Python'\nprint(s[0])   # P\nprint(s[-1])  # n";
-    return '<div class="strings-lesson">' +
-      '<p class="strings-lead">Строка — это текст. Сегодня научимся получать отдельные символы и работать с текстом.</p>' +
-      '<div class="strings-card-grid">' +
-        '<article class="strings-theory-card"><h4>1. Что такое строка?</h4>' +
-          '<p>Строку записывают в одинарных или двойных кавычках. Пустая строка — это <code>\'\'</code>.</p>' +
-          '<pre class="strings-code">' + escapeHtml(code1) + '</pre>' +
-          '<p class="strings-muted">Важно: input() возвращает текст (тип str), даже если пользователь вводит число.</p></article>' +
-        '<article class="strings-theory-card"><h4>2. Длина строки</h4>' +
-          '<p>Функция <code>len()</code> считает количество символов.</p>' +
-          '<pre class="strings-code">' + escapeHtml(code2) + '</pre>' +
-          '<p class="strings-muted">Для строки Python результат будет 6. У пустой строки длина равна 0.</p></article>' +
-        '<article class="strings-theory-card"><h4>3. Операции со строками</h4>' +
-          '<p><code>+</code> — соединяет строки. <code>*</code> — повторяет. <code>in</code> — проверяет, есть ли часть текста внутри строки.</p>' +
-          '<pre class="strings-code">' + escapeHtml(code3) + '</pre></article>' +
-        '<article class="strings-theory-card"><h4>4. Индексация</h4>' +
-          '<p>У каждого символа есть номер — индекс. Счёт начинается с нуля.</p>' +
-          '<pre class="strings-code">' + escapeHtml(code4) + '</pre>' +
-          '<p class="strings-muted">Первый символ — [0], последний — [-1]. Несуществующий индекс вызывает IndexError.</p></article>' +
+    function codeBlock(code) {
+      return '<pre class="strings-code">' + escapeHtml(code) + '</pre>';
+    }
+    function selfCheck(question, answer) {
+      return '<details class="strings-theory-check">' +
+        '<summary>Проверь себя</summary>' +
+        '<p>' + question + '</p>' +
+        '<details class="strings-theory-answer"><summary>Показать ответ</summary><p>' + answer + '</p></details>' +
+        '</details>';
+    }
+
+    return '<div class="strings-lesson strings-theory">' +
+      '<p class="strings-lead">Строки — это текст в Python. Разберём тему по шагам: сначала научимся получать символы, затем перебирать строку, делать срезы и пользоваться методами.</p>' +
+      '<div class="strings-theory-roadmap">' +
+        '<span>1. Строка и индексы</span><span>2. Перебор</span><span>3. Срезы</span><span>4. Методы и форматирование</span>' +
       '</div>' +
-      '<div class="strings-callout"><strong>Запомни:</strong> строка — это последовательность символов. К каждому символу можно обратиться по его индексу.</div>' +
+
+      '<details class="strings-theory-topic" open>' +
+        '<summary><span class="strings-theory-number">01</span><span class="strings-theory-heading">Что такое строка и как получить символ</span><span class="strings-theory-tag">Основы</span></summary>' +
+        '<div class="strings-theory-content">' +
+          '<p>Строка — это последовательность символов: букв, цифр, пробелов и знаков препинания. Тип строковых данных в Python называется <code>str</code>.</p>' +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Как создать строку</h5>' +
+              codeBlock('name = "Аня"\ncity = "Москва"\nempty = ""') +
+              '<p>Текст записывают в одинарных или двойных кавычках. Пустая строка тоже является строкой.</p></article>' +
+            '<article class="strings-theory-example"><h5>Длина строки</h5>' +
+              codeBlock('s = "Python"\nprint(len(s))  # 6') +
+              '<p><code>len()</code> возвращает количество символов. Пробелы и знаки препинания тоже считаются.</p></article>' +
+          '</div>' +
+          '<article class="strings-theory-example"><h5>Важно про input()</h5>' +
+            '<p>Функция <code>input()</code> всегда возвращает строку, даже если пользователь ввёл число. Для вычислений преобразуй значение в число:</p>' +
+            codeBlock('age = int(input())\nweight = float(input())') +
+            '<p><code>int()</code> — целое число, <code>float()</code> — число с дробной частью.</p></article>' +
+          '<h5 class="strings-theory-subtitle">У каждого символа есть индекс — его порядковый номер</h5>' +
+          '<p>Счёт начинается с нуля, а не с единицы. Поэтому у строки из шести символов индексы от 0 до 5.</p>' +
+          codeBlock('Символ:    P   y   t   h   o   n\nИндекс:    0   1   2   3   4   5\nС конца:  -6  -5  -4  -3  -2  -1') +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Положительные индексы</h5>' +
+              codeBlock('s = "Python"\nprint(s[0])  # P\nprint(s[2])  # t') +
+              '<p><code>s[0]</code> — первый символ, <code>s[2]</code> — третий.</p></article>' +
+            '<article class="strings-theory-example"><h5>Отрицательные индексы</h5>' +
+              codeBlock('s = "Python"\nprint(s[-1])  # n\nprint(s[-2])  # o') +
+              '<p>Отсчёт с конца начинается с <code>-1</code>. Это удобно, когда нужен последний или предпоследний символ.</p></article>' +
+          '</div>' +
+          '<article class="strings-theory-example"><h5>Операции со строками</h5>' +
+            codeBlock('s = "Py"\nprint(s + "thon")  # Python\nprint(s * 3)       # PyPyPy\nprint("th" in "Python")  # True') +
+            '<p><code>+</code> соединяет строки, <code>*</code> повторяет строку, <code>in</code> проверяет, есть ли символ или часть текста внутри строки.</p></article>' +
+          '<div class="strings-theory-note"><strong>Запомни:</strong> если обратиться к несуществующему индексу, Python выдаст ошибку <code>IndexError</code>. У строки длиной 6 нет символа с индексом 6.</div>' +
+          selfCheck('Выполни мысленно код:<br><code>s = "Python"</code><br><code>print(s[1], s[-1], len(s))</code><br>Что появится на экране?', 'Будет выведено <code>y n 6</code>: второй символ — y, последний — n, длина строки — 6.') +
+        '</div>' +
+      '</details>' +
+
+      '<details class="strings-theory-topic">' +
+        '<summary><span class="strings-theory-number">02</span><span class="strings-theory-heading">Как перебирать строку</span><span class="strings-theory-tag">Цикл for</span></summary>' +
+        '<div class="strings-theory-content">' +
+          '<p>Строка состоит из символов. Цикл <code>for</code> позволяет пройти по ним по очереди — от первого до последнего.</p>' +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Когда нужен сам символ</h5>' +
+              codeBlock('s = "cat"\nfor symbol in s:\n    print(symbol)') +
+              '<p>Переменная <code>symbol</code> по очереди получает значения <code>"c"</code>, <code>"a"</code> и <code>"t"</code>.</p></article>' +
+            '<article class="strings-theory-example"><h5>Когда нужен индекс</h5>' +
+              codeBlock('s = "cat"\nfor i in range(len(s)):\n    print(i, s[i])') +
+              '<p><code>range(len(s))</code> создаёт индексы от 0 до последнего индекса строки.</p></article>' +
+          '</div>' +
+          '<h5 class="strings-theory-subtitle">Можно менять шаг цикла</h5>' +
+          '<p>В <code>range(начало, конец, шаг)</code> конечное значение не включается. Если шаг равен 2, цикл берёт каждый второй индекс.</p>' +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Только чётные индексы</h5>' +
+              codeBlock('s = "abcdef"\nfor i in range(0, len(s), 2):\n    print(s[i])') +
+              '<p>Будут выведены символы с индексами 0, 2 и 4: a, c, e.</p></article>' +
+            '<article class="strings-theory-example"><h5>В обратном порядке</h5>' +
+              codeBlock('s = "abc"\nfor i in range(len(s) - 1, -1, -1):\n    print(s[i])') +
+              '<p>Начинаем с последнего индекса и уменьшаем его на 1. Получим c, b, a.</p></article>' +
+          '</div>' +
+          '<article class="strings-theory-example"><h5>Пример: сумма цифр в строке</h5>' +
+            '<p>Если строка содержит только цифры, каждый символ можно превратить в число с помощью <code>int()</code> и прибавить к общей сумме.</p>' +
+            codeBlock('s = "2514"\ntotal = 0\nfor symbol in s:\n    total = total + int(symbol)\nprint(total)  # 12') +
+          '</article>' +
+          '<div class="strings-theory-note"><strong>Как выбрать способ перебора?</strong><br>Если нужен только символ — <code>for symbol in s</code>. Если нужно знать позицию символа или выбирать определённые индексы — <code>for i in range(len(s))</code>.</div>' +
+          selfCheck('Что выведет программа?<br><code>for symbol in "дом":</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print(symbol)</code>', 'Три строки: сначала <code>д</code>, затем <code>о</code>, затем <code>м</code>. Цикл проходит по строке слева направо.') +
+        '</div>' +
+      '</details>' +
+
+      '<details class="strings-theory-topic">' +
+        '<summary><span class="strings-theory-number">03</span><span class="strings-theory-heading">Срезы строк</span><span class="strings-theory-tag">Части строки</span></summary>' +
+        '<div class="strings-theory-content">' +
+          '<p>Срез позволяет получить не один символ, а целую часть строки. Для этого используются квадратные скобки и двоеточия.</p>' +
+          '<div class="strings-theory-note strings-theory-syntax"><strong>Общий вид:</strong> <code>s[начало:конец:шаг]</code><br>Начало включается, конец не включается. Шаг показывает, через сколько символов брать следующий.</div>' +
+          '<article class="strings-theory-example"><h5>Основные варианты</h5>' +
+            codeBlock('s = "Python"\nprint(s[:3])    # Pyt\nprint(s[2:])    # thon\nprint(s[-3:])   # hon\nprint(s[:-2])   # Pyth\nprint(s[1:-1])  # ytho') +
+            '<p>Если начало не указано, берём с начала строки. Если конец не указан, берём до конца строки.</p></article>' +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Срез с шагом</h5>' +
+              codeBlock('s = "Python"\nprint(s[::2])   # Pto\nprint(s[1::2])  # yhn') +
+              '<p><code>s[::2]</code> берёт символы с индексами 0, 2, 4. <code>s[1::2]</code> — с индексами 1, 3, 5.</p></article>' +
+            '<article class="strings-theory-example"><h5>Обратный порядок</h5>' +
+              codeBlock('s = "Python"\nprint(s[::-1])  # nohtyP\nprint(s[::-2])  # nhy') +
+              '<p>Отрицательный шаг означает, что мы движемся от конца строки к началу.</p></article>' +
+          '</div>' +
+          '<div class="strings-theory-note"><strong>Частые срезы:</strong><br><code>s[:5]</code> — первые пять символов;<br><code>s[-2]</code> — предпоследний символ;<br><code>s[1:-1]</code> — строка без первого и последнего символов;<br><code>s[::-1]</code> — строка в обратном порядке.</div>' +
+          selfCheck('Пусть <code>s = "Python"</code>. Что выведет <code>print(s[::2])</code>? А что выведет <code>print(s[::-1])</code>?', 'Первый срез выведет <code>Pto</code>, второй — <code>nohtyP</code>.') +
+        '</div>' +
+      '</details>' +
+
+      '<details class="strings-theory-topic">' +
+        '<summary><span class="strings-theory-number">04</span><span class="strings-theory-heading">Методы строк, проверки и форматирование</span><span class="strings-theory-tag">Инструменты</span></summary>' +
+        '<div class="strings-theory-content">' +
+          '<p>Методы помогают быстро проверить строку или посчитать нужные символы. Метод записывается после строки через точку.</p>' +
+          '<div class="strings-theory-method-grid">' +
+            '<article class="strings-theory-method"><code>count("x")</code><p>Считает, сколько раз символ или часть текста встречается в строке.</p></article>' +
+            '<article class="strings-theory-method"><code>lower()</code><p>Переводит буквы строки в нижний регистр.</p></article>' +
+            '<article class="strings-theory-method"><code>islower()</code><p>Проверяет, является ли символ строчной буквой.</p></article>' +
+            '<article class="strings-theory-method"><code>isdigit()</code><p>Проверяет, является ли символ цифрой.</p></article>' +
+            '<article class="strings-theory-method"><code>split()</code><p>Разбивает строку на список слов.</p></article>' +
+            '<article class="strings-theory-method"><code>in</code><p>Проверяет, содержится ли символ или подстрока в строке.</p></article>' +
+          '</div>' +
+          '<article class="strings-theory-example"><h5>Посчитать количество символов</h5>' +
+            codeBlock('s = "+*hello_world*+"\nprint(s.count("+"))  # 2\nprint(s.count("*"))  # 2') +
+            '<p><code>count()</code> считает непересекающиеся вхождения. Например, <code>"1111".count("11")</code> вернёт 2, а не 3.</p></article>' +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Не зависеть от регистра</h5>' +
+              codeBlock('s = "Я очень ХОРОШИЙ ученик"\nif "хорош" in s.lower():\n    print("YES")\nelse:\n    print("NO")') +
+              '<p>Сначала приводим строку к нижнему регистру, затем ищем нужную часть с помощью <code>in</code>.</p></article>' +
+            '<article class="strings-theory-example"><h5>Проверить отдельные символы</h5>' +
+              codeBlock('s = "a7b2!"\nfor symbol in s:\n    if symbol.isdigit():\n        print(symbol)') +
+              '<p><code>isdigit()</code> вернёт <code>True</code> для цифр 7 и 2. Для букв и знаков — <code>False</code>.</p></article>' +
+          '</div>' +
+          '<div class="strings-theory-columns">' +
+            '<article class="strings-theory-example"><h5>Посчитать строчные буквы</h5>' +
+              codeBlock('s = "abcAB"\ncount = 0\nfor symbol in s:\n    if symbol.islower():\n        count += 1\nprint(count)  # 3') +
+              '<p><code>islower()</code> удобно использовать внутри цикла, когда нужно проверить каждый символ.</p></article>' +
+            '<article class="strings-theory-example"><h5>Посчитать слова</h5>' +
+              codeBlock("s = 'one two three'\nwords = s.split()\nprint(words)      # список из трёх слов\nprint(len(words))  # 3") +
+              '<p><code>split()</code> разбивает текст на слова, а <code>len()</code> считает, сколько слов получилось.</p></article>' +
+          '</div>' +
+          '<article class="strings-theory-example"><h5>Форматирование: f-строки</h5>' +
+            '<p>Если нужно вывести текст вместе со значениями переменных, поставь перед кавычками букву <code>f</code>. Названия переменных записываются внутри фигурных скобок.</p>' +
+            codeBlock('day = 16\nweight = 96.8\ntarget = 96.8\nprint(f"#{day} ДЕНЬ: ТЕКУЩИЙ ВЕС = {weight} кг, ЦЕЛЬ по ВЕСУ = {target:.1f} кг")') +
+            '<p>Запись <code>{target:.1f}</code> выводит число с одним знаком после точки. Это полезно, когда нужно оформить результат вычислений аккуратно.</p></article>' +
+          '<div class="strings-theory-note"><strong>Какой инструмент выбрать?</strong><br>Нужно посчитать вхождения — <code>count()</code>.<br>Найти слово без учёта регистра — <code>lower()</code> вместе с <code>in</code>.<br>Проверить символ — <code>islower()</code> или <code>isdigit()</code>.<br>Посчитать слова — <code>split()</code> и <code>len()</code>.<br>Вставить значения в текст — f-строка.</div>' +
+          selfCheck('Что выведет код?<br><code>print("1111".count("11"))</code><br><code>print(len("one two".split()))</code>', 'Сначала <code>2</code>, затем <code>2</code>: в строке четыре единицы содержатся два непересекающихся фрагмента "11", а в тексте два слова.') +
+        '</div>' +
+      '</details>' +
+
+      '<div class="strings-theory-finish"><strong>Главная мысль:</strong> строка — это последовательность символов. Мы можем обратиться к символу по индексу, перебрать строку циклом, взять нужную часть срезом, проверить или посчитать символы методами и красиво вывести результат.</div>' +
       '</div>';
   }
 
@@ -945,6 +1066,39 @@
     '.task-button.strings-task-locked:hover{background:transparent}' +
     '.task-button.strings-task-locked .task-stars{opacity:.55}' +
     '@media(max-width:650px){.strings-card-grid{grid-template-columns:1fr}.strings-step{flex-direction:column;gap:2px}.strings-footer{align-items:stretch;flex-wrap:wrap}.strings-footer .strings-btn{flex:1}.strings-task-head{align-items:flex-start;flex-direction:column}}';
+  style.textContent +=
+    '.strings-theory-roadmap{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}' +
+    '.strings-theory-roadmap span{padding:6px 9px;border-radius:8px;background:#eef3f8;color:#344054;font-size:11px;font-weight:600}' +
+    '.strings-theory-topic{border:1px solid #dfe5ec;border-radius:13px;background:#fff;margin:0 0 11px;overflow:hidden}' +
+    '.strings-theory-topic>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-weight:700}' +
+    '.strings-theory-topic>summary::-webkit-details-marker{display:none}' +
+    '.strings-theory-topic>summary:after{content:"＋";margin-left:auto;color:#667085;font-size:18px}' +
+    '.strings-theory-topic[open]>summary{background:#f5f8fc;border-bottom:1px solid #e6ebf1}' +
+    '.strings-theory-topic[open]>summary:after{content:"−"}' +
+    '.strings-theory-number{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;height:32px;border-radius:9px;background:#e5effb;color:#1c5b91;font-size:12px}' +
+    '.strings-theory-heading{font-size:14px;line-height:1.35}' +
+    '.strings-theory-tag{margin-left:auto;padding:4px 7px;border-radius:7px;background:#f0f2f5;color:#667085;font-size:10px;font-weight:600;white-space:nowrap}' +
+    '.strings-theory-content{padding:13px}' +
+    '.strings-theory-content>p:first-child{margin-top:0}' +
+    '.strings-theory-subtitle{font-size:13px;margin:15px 0 7px}' +
+    '.strings-theory-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:9px 0}' +
+    '.strings-theory-example{min-width:0;border:1px solid #e6ebf1;border-radius:10px;background:#fbfcfe;padding:10px;margin:9px 0}' +
+    '.strings-theory-example h5{font-size:12px;margin:0 0 6px;color:#344054}' +
+    '.strings-theory-example p{font-size:12px;margin:7px 0 0;color:#475467}' +
+    '.strings-theory-example .strings-code{margin:6px 0}' +
+    '.strings-theory-note{padding:10px 12px;border-left:3px solid #8aabc9;background:#f2f6fa;border-radius:0 9px 9px 0;margin:11px 0;font-size:12px}' +
+    '.strings-theory-syntax{font-size:13px}' +
+    '.strings-theory-method-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}' +
+    '.strings-theory-method{border:1px solid #e3e8ef;border-radius:9px;padding:9px;background:#fff;min-width:0}' +
+    '.strings-theory-method code{font-weight:700;color:#1c5b91}' +
+    '.strings-theory-method p{font-size:11px;color:#475467;margin:5px 0 0}' +
+    '.strings-theory-check{border:1px dashed #cbd6e2;border-radius:10px;padding:10px 12px;margin:12px 0;background:#fafcff}' +
+    '.strings-theory-check>summary,.strings-theory-answer>summary{cursor:pointer;font-size:12px;font-weight:700;color:#315d83}' +
+    '.strings-theory-check>p{font-size:12px;margin:9px 0}' +
+    '.strings-theory-answer{border-top:1px solid #e4eaf0;padding-top:8px;margin-top:8px}' +
+    '.strings-theory-answer p{font-size:12px;margin:7px 0 0}' +
+    '.strings-theory-finish{margin-top:14px;padding:13px;border:1px solid #d7e5d9;border-radius:11px;background:#f3f8f3;font-size:13px}' +
+    '@media(max-width:650px){.strings-theory-columns{grid-template-columns:1fr}.strings-theory-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.strings-theory-tag{display:none}.strings-theory-topic>summary{align-items:flex-start}.strings-theory-heading{flex:1}}';
   if (!document.getElementById(style.id)) document.head.appendChild(style);
 
   renderNav();
