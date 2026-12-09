@@ -174,11 +174,11 @@
       id: 13, title: 'Задача 13. Строка в обратном порядке', level: 'medium', stars: '⭐⭐',
       short: 'Используя срез, выведи строку s в обратном порядке.',
       problem: 'Используя срезы, дополни код так, чтобы он вывел строку s в обратном порядке.\n\ns = "In 2010, someone paid 10k Bitcoin for two pizzas."',
-      examples: '.sazzip owt rof nioctiB k01 diap enemos ,0102 nI',
+      examples: '.sazzip owt rof nioctiB k01 diap enoemos ,0102 nI',
       starter: 's = "In 2010, someone paid 10k Bitcoin for two pizzas."\n',
       hint: 'Отрицательный шаг позволяет проходить по строке с конца к началу.',
       theory: 'Срез s[::-1] возвращает строку в обратном порядке.',
-      tests: [{ input: [], expected: '.sazzip owt rof nioctiB k01 diap enemos ,0102 nI' }]
+      tests: [{ input: [], expected: '.sazzip owt rof nioctiB k01 diap enoemos ,0102 nI' }]
     },
     {
       id: 14, title: 'Задача 14. Делаем срезы 1', level: 'medium', stars: '⭐⭐',
