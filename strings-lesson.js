@@ -295,7 +295,8 @@
       theory: 'Метод isdigit() определяет, является ли символ цифрой.',
       tests: [
         { input: ['nezabud dl-6'], expected: '1' },
-        { input: ['133t 3301'], expected: '6' },
+        { input: ['l33t 3301'], expected: '6' },
+        { input: ['133t 3301'], expected: '7' },
         { input: ['1029384756aaa1234567890'], expected: '20' },
         { input: ['jehfkjshfkjskd90909090'], expected: '8' }
       ]
