@@ -69,15 +69,14 @@ try:
     wait_saved(home)
     requests = [x for x in sent if x.get("action") == "syncTeacherProgress"]
     assert lost["changes"] == requests[requests.index(lost) + 1]["changes"]
-    home.locator("#ratingStars button").nth(2).click()
-    wait_saved(home)
+    assert home.locator("#ratingCard, .rating-star").count() == 0
     work = new("t")
     wait_saved(work)
     assert work.evaluate(
         "state.solved['11-1'] && state.attempts['11-1']===2 && state.ratings['11-1']===4"
     )
     assert work.evaluate("state.codes['10-1']==='print(2026)'")
-    assert work.evaluate("state.solved['12-4'] && state.ratings['12-4']===3")
+    assert work.evaluate("state.solved['12-4'] && !state.ratings['12-4']")
     assert work.evaluate("state.teacherSolutions['12-4']") == verified.strip()
     pick(work, 1)
     assert work.evaluate("editor.getValue()") == "print('другая версия')"

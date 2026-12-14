@@ -190,6 +190,10 @@ try:
     a.click("#quizResult .activity-button")
 
     assert a.evaluate("currentTask().id") == 4
+    assert a.locator("#ratingCard, #ratingStars, .rating-star").count() == 0
+    assert a.is_visible("#progress") and a.is_visible(".attempt-bar")
+    assert a.is_visible("#taskView .task-bottom-panel ~ .small")
+    assert not a.is_visible(".hardest-details")
     starter = a.evaluate("editor.getValue()")
     bad = starter.replace("print()", "print(59)")
     edit(a, bad)
@@ -197,6 +201,7 @@ try:
         a.click("#runButton")
         a.wait_for_function('state.attempts["12-4"]===' + str(i))
     assert a.is_visible("#hintBox") and tasks(a) == 1
+    assert "Неудачных попыток: 2" in a.inner_text("#progress")
     l.get_by_text("Эксперимент в терминале").click()
     assert a.evaluate("editor.getValue()").startswith("x = ")
     l.locator(".task-button").first.click()
@@ -225,6 +230,8 @@ try:
         a.wait_for_function(
             "!document.querySelector('#runButton').textContent.includes('Проверяем')"
         )
+        assert "оцени" not in a.inner_text("#status").lower()
+        assert a.locator("#ratingCard, .rating-star").count() == 0
         print("solution", id, a.inner_text("#status")[:160])
         assert a.evaluate("state.solved[currentTask().key]"), a.inner_text(
             "#consoleOutput"
@@ -250,8 +257,10 @@ try:
         and payloads[0]["solution"] == payloads[1]["solution"] == verified.strip()
     )
     assert len(api({"dump": "Задачи"})) == 2
-    a.locator("#ratingStars button").nth(3).click()
-    a.wait_for_function("!state.pendingRatings['12-4']")
+    assert not any(r.get("action") == "rateTask" for r in sent)
+    # Simulate a rating already stored by the previous version of the site.
+    assert api(dict(action="rateTask", token=payloads[0]["token"],
+                    lesson="Занятие 12", taskId=4, rating=4))["success"]
     p.select_option("#taskAccessTask", "9")
     grant("taskAccessOpenButton")
     assert tasks(a) == 3

@@ -27,7 +27,7 @@
 #quizView .quiz-option span:last-child,#quizView .quiz-feedback {white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 #quizView .quiz-option[aria-pressed=true] {box-shadow:inset 0 0 0 2px #4e62c6}
 #quizView .quiz-option[aria-pressed=true]:enabled {background:#edf1ff}
-#quizView [hidden],#taskView .card[hidden],#taskView button[hidden],#ratingCard[hidden] {display:none!important}
+#quizView [hidden],#taskView .card[hidden],#taskView button[hidden] {display:none!important}
 #taskView.practice-mode :is(.attempt-panel,.sync-line,.hint-box,.small) {display:none!important}
 #quizView .quiz-code:empty {display:none}
 #lessonNav .task-locked-note {font-size:13px;color:#c3d6e5;line-height:1.5;padding:8px 12px}
