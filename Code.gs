@@ -98,6 +98,7 @@ function handleAction_(data) {
     return {success:true, session:createSession_({role:'student', accountId:account.id, name:account.name, login:account.login, group:account.group || 'individual'})};
   }
   const session = requireSession_(data.token);
+  if (data.action === 'syncTeacherProgress') return syncTeacherProgress_(session,data);
   if (data.action === 'whoami') return {success:true, session:Object.assign({token:data.token, expiresIn:SESSION_TTL_SECONDS}, session)};
   if (data.action === 'createStudent') {
     requireRole_(session, 'teacher');
@@ -555,6 +556,96 @@ function getStuckStudents_(data){
   const taskKey=(account,lesson,id)=>JSON.stringify([String(account),String(lesson),String(id)]);
   const solved=new Set(readTaskObjects_().filter(r=>String(r['Результат']).toLowerCase()==='решена').map(r=>taskKey(r['ID аккаунта'],r['Занятие'],r['№ задачи'])));
   return readDrafts_().filter(r=>r.code.trim()&&!solved.has(taskKey(r.accountId,r.lesson,r.taskId))).map(r=>({...r,idleDays:r.updated?Math.max(0,Math.floor((Date.now()-new Date(r.updated).getTime())/86400000)):0})).filter(r=>r.failed>=minFailed||r.idleDays>=minDays).map(({code,...r})=>r);
+}
+
+// The site has one teacher login. This private workspace never enters student
+// sheets, report rows, access rules or the manual grading queue.
+const TEACHER_PROGRESS_SHEET = 'Прогресс преподавателя';
+const TEACHER_PROGRESS_HEADERS = ['Задача','Версия','Данные','Продолжение','Окончание','Обновлено'];
+
+function checkedTeacherChange_(change) {
+  const validId = id => typeof id==='string' && /^[a-zA-Z0-9_-]{8,90}$/.test(id);
+  if (!change || typeof change.key!=='string' || !/^[1-9]\d?-[1-9]\d{0,2}$/.test(change.key) ||
+      !validId(change.version) || !(change.base==='' || validId(change.base)) || change.base===change.version)
+    throw Error('Неверный номер задачи или версия работы.');
+  const value=change.value;
+  if (!value || typeof value!=='object' || Array.isArray(value))throw Error('Неверный формат работы.');
+  const data={};
+  for (const field of ['code','solution','i0','i5','i10','a','b','explanation']){
+    if (value[field]===undefined)continue;
+    if (typeof value[field]!=='string'||value[field].length>45000)
+      throw Error('Слишком длинная запись в задаче '+change.key+'. Максимум 45 000 символов на поле.');
+    data[field]=value[field];
+  }
+  if (value.solved===true)data.solved=true;
+  if (Number.isInteger(value.rating)&&value.rating>=1&&value.rating<=5)data.rating=value.rating;
+  if (Number.isSafeInteger(value.attempts)&&value.attempts>0)data.attempts=value.attempts;
+  if (!Object.keys(data).length || Object.keys(data).length!==Object.keys(value).length)
+    throw Error('Проверь данные задачи '+change.key+'.');
+  const json=JSON.stringify(data);
+  if (json.length>135000)throw Error('Запись не помещается в таблицу. Сократи код задачи '+change.key+'.');
+  return {key:change.key,base:change.base,version:change.version,json};
+}
+
+function syncTeacherProgress_(session,data) {
+  requireRole_(session,'teacher');
+  if (!Array.isArray(data.changes)||data.changes.length>500)
+    throw Error('Неверный набор изменений.');
+  const changes=data.changes.map(checkedTeacherChange_);
+  if (new Set(changes.map(item=>item.key)).size!==changes.length)throw Error('Повторяющийся номер задачи.');
+  const known=data.known||{};
+  const lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  try{
+    const ss=SpreadsheetApp.getActiveSpreadsheet();
+    let sheet=ss.getSheetByName(TEACHER_PROGRESS_SHEET);
+    if(!sheet&&!changes.length)return {success:true,teacherProgress:1,items:[]};
+    if(!sheet)sheet=ss.insertSheet(TEACHER_PROGRESS_SHEET);
+    if(!sheet.getLastColumn())sheet.getRange(1,1,1,6).setValues([TEACHER_PROGRESS_HEADERS]);
+    const rows=sheet.getDataRange().getValues();
+    if(TEACHER_PROGRESS_HEADERS.some((h,i)=>h!==rows[0][i]))
+      throw Error('Структура листа «Прогресс преподавателя» изменилась. Проверь заголовки.');
+    const index=new Map(), requested=new Set(changes.map(c=>c.key));
+    for(let i=1;i<rows.length;i++){
+      if(!rows[i][0])continue;
+      const key=String(rows[i][0]).replace(/^task:/,'');
+      if(!/^\d+-\d+$/.test(key)||index.has(key))throw Error('Проверь номера задач в листе преподавателя.');
+      index.set(key,i);
+    }
+    const firstNew=rows.length;
+    for(const item of changes){
+      const offset=index.get(item.key);
+      // A retry or stale edit returns the authoritative version for reconciliation.
+      if ((offset?rows[offset][1]:'')!==item.base)continue;
+      const chunks=[];
+      let rest=item.json;
+      while(rest.length){
+        // Keep UTF-16 pairs together. Prefix each cell to prevent Sheets from
+        // evaluating formulas or converting strings to dates / numbers.
+        const end=/[\uD800-\uDBFF]/.test(rest.charAt(45999))?45999:46000;
+        chunks.push('json:'+rest.slice(0,end));
+        rest=rest.slice(end);
+      }
+      const row=['task:'+item.key,item.version,chunks[0],chunks[1]||'',chunks[2]||'',new Date()];
+      if(offset){
+        sheet.getRange(offset+1,1,1,6).setValues([row]);
+        rows[offset]=row;
+      }else{
+        index.set(item.key,rows.length);
+        rows.push(row);
+      }
+    }
+    if(rows.length>firstNew)sheet.getRange(firstNew+1,1,rows.length-firstNew,6).setValues(rows.slice(firstNew));
+    if(changes.length)SpreadsheetApp.flush();
+    const items=[];
+    index.forEach((offset,key)=>{
+      const row=rows[offset];
+      if(row[1]===known[key]&&!requested.has(key))return;
+      const json=row.slice(2,5).map(x=>String(x||'').replace(/^json:/,'')).join('');
+      items.push({key,version:row[1],value:JSON.parse(json)});
+    });
+    return {success:true,teacherProgress:1,items};
+  }finally{lock.releaseLock();}
 }
 
 function createSession_(identity) {

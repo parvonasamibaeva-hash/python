@@ -42,3 +42,10 @@ body.modal-open #mobileMenuToggle {visibility:hidden}
 .task-grant-button{background:#edf1ff;color:#2744a2;font-size:14px;line-height:1.35;font-family:inherit;font-weight:600;cursor:pointer;border:1px solid #c9d5fa;border-radius:10px;padding:10px}
 .task-grant-button:hover:not(:disabled){background:#dce6ff}
 .task-grant-button:focus-visible{outline:3px solid #5268df;outline-offset:2px}
+#teacherSyncNotice{color:#934511;max-width:45em;line-height:1.45}
+#sessionBar #teacherSync{background:#e2f4ee;color:#16574b}
+#teacherVersions{width:min(900px,92vw);box-sizing:border-box;border:0;border-radius:18px;padding:24px;color:#243450;font:15px/1.5 Arial,sans-serif}
+#teacherVersions::backdrop{background:#14203699}
+.teacher-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-bottom:16px}
+.teacher-comparison section{min-width:0;background:#f2f6fb;padding:16px;border-radius:12px}
+.teacher-comparison pre{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
