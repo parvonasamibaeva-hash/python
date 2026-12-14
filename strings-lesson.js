@@ -624,7 +624,7 @@
   }
   function tasksStepHtml() {
     const visibleTasks = lesson11Tasks.filter(function (task) {
-      return !(isStudent() && task.hiddenFromStudent === true);
+      return !isStudent() || taskIsAvailable(task);
     });
     const completed = visibleTasks.filter(taskCompletionConfirmed).length;
     const groups = [
@@ -634,8 +634,8 @@
       { level: 'boss', title: 'BOSS' }
     ];
     let html = '<div class="strings-lesson">' +
-      '<p class="strings-lead">Все задачи из исходного задачника. Решай их сверху вниз. Для запуска и проверки используй редактор Python и терминал сайта.</p>' +
-      '<div class="strings-progress-line"><strong>Решено: ' + completed + ' / ' + visibleTasks.length + '</strong></div>';
+      '<p class="strings-lead">Решай их сверху вниз. Для запуска и проверки используй редактор Python и терминал сайта.</p>' +
+      '<div class="strings-progress-line"><strong>Решено: ' + completed + ' / ' + lesson11Tasks.length + '</strong></div>';
     groups.forEach(function (group) {
       const tasks = visibleTasks.filter(function (task) { return task.level === group.level; });
       if (!tasks.length) return;
@@ -646,7 +646,7 @@
       });
       html += '</div>';
     });
-    html += '<p class="strings-muted">Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей. Все 22 задания остаются видны в списке.</p></div>';
+    html += '<p class="strings-muted">Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.</p></div>';
     return html;
   }
   function footerHtml(step, p) {
@@ -805,11 +805,9 @@
     if (!item) return;
     const body = item.querySelector('.lesson-body');
     if (!body) return;
-    // У занятия 11 две отдельные точки входа: теория и повторение.
-    // Удаляем старую объединённую кнопку и стандартные элементы навигации,
-    // чтобы не показывать дубли и не менять список задач.
-    body.querySelectorAll('.lesson-theory-link:not(.free-terminal-link),.free-terminal-link,.quiz-nav-link,.level-title,.task-button,.task-locked-note,.strings-nav-note')
-      .forEach(function (node) { node.remove(); });
+    // Keep the shared task list and its visibility checks.
+    body.querySelectorAll('.lesson-theory-link').forEach(node=>node.remove());
+    const firstItem=body.querySelector('.level-title,.task-locked-note');
 
     const theoryNavButton = document.createElement('button');
     theoryNavButton.type = 'button';
@@ -817,7 +815,7 @@
     theoryNavButton.textContent = '📖 Теория';
     theoryNavButton.title = 'Открыть теорию занятия 11: строки';
     theoryNavButton.onclick = function () { openStringsLesson(1); };
-    body.appendChild(theoryNavButton);
+    body.insertBefore(theoryNavButton,firstItem);
 
     const reviewNavButton = document.createElement('button');
     reviewNavButton.type = 'button';
@@ -825,70 +823,10 @@
     reviewNavButton.textContent = '🧠 Повторение изученного';
     reviewNavButton.title = 'Проверить знания по теме «Строки»';
     reviewNavButton.onclick = function () { openQuiz(null, LESSON_ID); };
-    body.appendChild(reviewNavButton);
+    body.insertBefore(reviewNavButton,firstItem);
 
-    const routeNote = document.createElement('div');
-    routeNote.className = 'strings-nav-note';
-    routeNote.textContent = 'Сначала изучи теорию, затем пройди повторение. После этого решай задачи сверху вниз.';
-    body.appendChild(routeNote);
-
-    const taskSectionTitle = document.createElement('div');
-    taskSectionTitle.className = 'level-title';
-    taskSectionTitle.textContent = 'ЗАДАЧИ';
-    body.appendChild(taskSectionTitle);
-
-    const visibleTasks = lesson11Tasks.filter(function (task) {
-      return !(isStudent() && task.hiddenFromStudent === true);
-    });
-    const groupLabels = {
-      base: 'БАЗОВЫЙ УРОВЕНЬ',
-      medium: 'СРЕДНИЙ УРОВЕНЬ',
-      hard: 'СУПЕР / ДОПОЛНИТЕЛЬНЫЕ',
-      boss: 'BOSS',
-      homework: 'ДОМАШНЕЕ ЗАДАНИЕ'
-    };
-    ['base', 'medium', 'hard', 'boss', 'homework'].forEach(function (level) {
-      const tasks = visibleTasks.filter(function (task) { return task.level === level; });
-      if (!tasks.length) return;
-
-      const levelTitle = document.createElement('div');
-      levelTitle.className = 'level-title';
-      levelTitle.textContent = groupLabels[level];
-      body.appendChild(levelTitle);
-
-      tasks.forEach(function (task) {
-        const available = !isStudent() ||
-          (typeof window.taskIsAvailable === 'function' && window.taskIsAvailable(task));
-        const locked = isStudent() && !available;
-        const solved = taskCompletionConfirmed(task);
-        const manuallyOpened = taskManuallyOpened(task);
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'task-button' +
-          (task.key === state.currentKey ? ' active' : '') +
-          (solved ? ' solved' : '') +
-          (locked ? ' strings-task-locked' : '');
-        button.innerHTML =
-          '<span class="task-stars">' + (task.stars || '') + '</span>' +
-          '<span>' + escapeHtml(task.title) + '</span>' +
-          '<span class="task-manual-open" title="' +
-            (manuallyOpened ? 'Открыто преподавателем' : (locked ? 'Пока закрыта' : '')) +
-          '">' + (locked ? '🔒' : (manuallyOpened ? '🔓' : '')) + '</span>' +
-          '<span class="task-check">' + (solved ? '✓' : '') + '</span>';
-
-        if (locked) {
-          const message = !getProgress().quizDone
-            ? 'Сначала изучи теорию и пройди повторение изученного.'
-            : 'Сначала реши предыдущую задачу и дождись подтверждения сохранения результата.';
-          button.title = message;
-          button.setAttribute('aria-disabled', 'true');
-          button.onclick = function () { showStatus('warning', message); };
-        } else {
-          button.onclick = function () { selectTask(task.key); };
-        }
-        body.appendChild(button);
-      });
-    });
+    const note=body.querySelector('.task-locked-note');
+    if(note&&!getProgress().quizDone)note.textContent='Изучи теорию и пройди повторение, чтобы открыть первую задачу.';
   };
 
   const baseTheoryButtonClick = theoryButton.onclick;
@@ -910,8 +848,9 @@
   const baseTaskIsAvailable = taskIsAvailable;
   window.taskIsAvailable = function (task) {
     if (task && Number(task.lessonId) === LESSON_ID && isStudent()) {
-      if (!lessonIsVisibleForCurrentStudent(LESSON_ID)) return false;
+      if (task.hiddenFromStudent || !lessonIsVisibleForCurrentStudent(LESSON_ID)) return false;
       if (taskManuallyOpened(task) || taskCompletionConfirmed(task)) return true;
+      if (state.solved[task.key] && state.unsentResults[task.key]) return true;
       const p = getProgress();
       if (!p.quizDone) return false;
       const previousTasks = lesson11Tasks.filter(function (item) {
@@ -947,6 +886,7 @@
       p.quizTotal = activeQuizQuestions.length;
       p.currentStep = 4;
       saveProgress();
+      renderNav();
     }
   };
 

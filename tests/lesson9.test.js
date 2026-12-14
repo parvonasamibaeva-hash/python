@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const html=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
-const tasks=JSON.parse(html.split('const lesson9Tasks=')[1].split(';\nconst COURSE_CONFIG=')[0]);
+const tasks=JSON.parse(html.split('const lesson9Tasks=')[1].split(';\nconst lesson10Tasks=')[0]);
 const context={};vm.createContext(context);
 vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'..','checker.js'),'utf8'),context);
 vm.runInContext(html.slice(html.indexOf('function stripPythonCommentsAndStrings('),html.indexOf('async function checkDigitsMath(')),context);
@@ -38,7 +38,7 @@ test('lesson 9 starts without supplied code and uses answer fields for count tas
 test('numeric submissions reject incorrect answers and save correct answers through existing flow',async()=>{
  const task={...tasks[2],key:'9-3',lessonId:9};
  let value='15',sends=0;
- const ctx={state:{codes:{},solved:{},attempts:{}},document:{getElementById:()=>({value})},runButton:{},saveState(){},showStatus(){},recordVerificationResult(){},recordTaskFailure(){},hideTaskHints(){},renderNav(){},updateStats(){},updateProgress(){},updateSubmitButton(){},sendTaskResult:async()=>{sends++;return {success:false}}};
+ const ctx={resultWarning:()=> 'ожидает отправки',state:{codes:{},solved:{},attempts:{}},document:{getElementById:()=>({value})},runButton:{},saveState(){},showStatus(){},recordVerificationResult(){},recordTaskFailure(){},hideTaskHints(){},renderNav(){},updateStats(){},updateProgress(){},updateSubmitButton(){},sendTaskResult:async()=>{sends++;return {success:false}}};
  vm.createContext(ctx);
  vm.runInContext(html.slice(html.indexOf('async function submitLesson9NumberAnswer('),html.indexOf('async function runPython(')),ctx);
  await ctx.submitLesson9NumberAnswer(task);

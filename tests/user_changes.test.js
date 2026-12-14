@@ -32,7 +32,7 @@ test('lesson 8 has its own ten-question quiz with two bonus questions', () => {
   assert.strictEqual((index.match(/bonus:true/g) || []).length, 2);
   assert.match(index, /l\.id===1\|\|l\.id===5\|\|l\.id===6\|\|l\.id===7\|\|l\.id===8/);
   assert.match(index, /lessonId===8\?lesson8QuizQuestions/);
-  assert.match(index, /activeQuizLesson===8\?`\$\{quizState\.score\} \/ \$\{quizMainTotal\(\)\} баллов/);
+  assert.match(index, /activeQuizLesson===8\)return `\$\{quizState\.score\} \/ \$\{quizMainTotal\(\)\} баллов/);
 });
 
 test('lesson 8 keeps sequential opening and supports a teacher override', () => {

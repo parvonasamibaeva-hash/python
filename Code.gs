@@ -12,7 +12,7 @@ const REVIEW_SHEET_NAME = 'Проверка преподавателя';
 const REVIEW_HEADERS = ['Дата','ID аккаунта','Имя ученика','Занятие','№ задачи','Название задачи','Вариант А','Вариант Б','Объяснение ученика','Статус проверки','Комментарий преподавателя','ID проверки','Код решения','ID попытки','Категория ошибки','Версия проверки'];
 const SESSION_TTL_SECONDS = 21600; // 6 часов
 const COURSE_MAX_LESSON_NUMBER = 36;
-// Все этапы проекта и задачи занятия 8 доступны ученику сразу.
+// Для занятия 8 по умолчанию действует маршрут проекта.
 const LESSON8_ALL_TASKS_OPEN = false;
 // Однократная совместимая миграция: эти уже существовавшие занятия сохраняют прежний доступ.
 // Новые занятия не входят в список и по умолчанию закрыты до решения преподавателя.
@@ -147,16 +147,16 @@ function handleAction_(data) {
       const taskAccess=readTaskAccess_();
       const ownTaskAccess={};
       Object.keys(taskAccess).forEach(key=>{if(key.startsWith('student:'+session.accountId+':'))ownTaskAccess[key]=taskAccess[key]});
-      return {success:true,accessVersion:3,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess};
+      return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess};
     }
     requireRole_(session,'teacher');
-    return {success:true,accessVersion:3,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,access,taskAccess:readTaskAccess_()};
+    return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,access,taskAccess:readTaskAccess_()};
   }
   if (data.action === 'setLessonAccess') {
     requireRole_(session,'teacher');
     return setLessonAccess_(data);
   }
-  if (data.action === 'setTaskAccess') {
+  if (data.action === 'setTaskAccess' || data.action === 'setLessonTaskAccess') {
     requireRole_(session,'teacher');
     return setTaskAccess_(data,session);
   }
@@ -211,7 +211,15 @@ function handleAction_(data) {
   }
   if (data.action === 'getStudentTasks') {
     requireRole_(session, 'student');
-    return {success:true, tasks:readTaskObjects_().filter(r => String(r['ID аккаунта'] || '') === session.accountId)};
+    const result={success:true, tasks:readTaskObjects_().filter(r => String(r['ID аккаунта'] || '') === session.accountId)};
+    if(data.includeWorkspace===true){
+      // Use the authenticated account filters of the existing read actions.
+      const read=action=>handleAction_({action,token:data.token});
+      result.permissions=read('getLessonAccess');
+      result.drafts=read('getDrafts').drafts;
+      result.reviews=read('getStudentManualReviews').reviews;
+    }
+    return result;
   }
   if (data.action === 'getStudentTasksForTeacher') {
     requireRole_(session, 'teacher');
@@ -239,17 +247,18 @@ function saveTask_(data) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const headers = sheet.getDataRange().getValues()[0].map(String);
+    const taskValues = sheet.getDataRange().getValues();
+    const headers = taskValues[0].map(String);
     const idCol = headers.indexOf('ID отправки');
     const accountCol = headers.indexOf('ID аккаунта');
     if (submissionId && idCol >= 0 && accountCol >= 0) {
-      const duplicate = sheet.getDataRange().getValues().slice(1).some(row =>
+      const duplicate = taskValues.slice(1).some(row =>
         String(row[idCol] || '') === submissionId && String(row[accountCol] || '') === session.accountId
       );
       if (duplicate) return {success:true, type:'task', duplicate:true};
     }
     // Последовательность проверяется по серверным записям, а не по параметрам интерфейса.
-    assertPreviousTaskCompleted_(session,lessonId,taskId);
+    assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues);
     // Всегда берём ID и имя из проверенной сессии, а не из клиентского запроса.
     const row = headers.map(header => {
       const values = {
@@ -511,25 +520,40 @@ function assertStudentLessonAccess_(session,lessonId) {
 // Исторические записи задачи 5-13 сохраняются в таблице, но не подменяют новые задачи занятия 8.
 function taskPrerequisiteGroups_(lessonId,taskId) {
   const lesson=Number(lessonId),task=Number(taskId);
-  // В занятии 8 сначала выполняются шесть этапов проекта (8-10…8-15).
-  // После финального этапа открывается набор из девяти самостоятельных задач (8-1…8-9).
+  // The retired IDs 5-13, 8-14 and 8-15 are not prerequisites.
+  if(lesson===5&&task===14)return [[{lessonId:5,taskId:12}]];
   if(lesson===8&&task===10)return [[]];
   if(lesson===10&&task===4)return [[{lessonId:10,taskId:2}]];
-  if(lesson===8&&task>=11&&task<=15)return [[{lessonId:8,taskId:task-1}]];
-  if(lesson===8&&task===1)return [[{lessonId:8,taskId:15}]];
-  if(lesson===8&&task>=2&&task<=9)return [[{lessonId:8,taskId:task-1}]];
+  if(lesson===8&&task>=1&&task<=9)return [[{lessonId:8,taskId:13}]];
   if(task<=1)return [[]];
   return [[{lessonId:lesson,taskId:task-1}]];
 }
-function assertPreviousTaskCompleted_(session,lessonId,taskId) {
+function assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues) {
   if(Number(lessonId)===8&&LESSON8_ALL_TASKS_OPEN)return;
-  const override=readTaskAccess_()[taskAccessKey_(session.accountId,lessonId,taskId)];
-  if(override&&override.open===true)return;
   const groups=taskPrerequisiteGroups_(lessonId,taskId);
-  if(!groups.length)return;
-  const accountId=String(session.accountId||'');
-  const rows=readTaskObjects_().filter(row=>String(row['ID аккаунта']||'')===accountId&&String(row['Результат']||'').trim().toLowerCase()==='решена');
-  const completed=new Set(rows.map(row=>String(row['Занятие']||'')+'::'+Number(row['№ задачи'])));
+  if(!groups.length||groups.some(group=>!group.length))return;
+  const grants=readTaskAccess_();
+  const override=grants[taskAccessKey_(session.accountId,lessonId,taskId)];
+  if(override&&override.open===true)return;
+  const all=grants[taskAccessKey_(session.accountId,lessonId,'*')];
+  if(all&&all.open===true)return;
+  // During a save reuse the data already read for duplicate detection.
+  const completed=new Set();
+  if(taskValues){
+    const headers=taskValues[0].map(String),ai=headers.indexOf('ID аккаунта'),ri=headers.indexOf('Результат'),li=headers.indexOf('Занятие'),ti=headers.indexOf('№ задачи');
+    for(let i=1;i<taskValues.length;i++){
+      const row=taskValues[i];
+      if(String(row[ai])===session.accountId&&String(row[ri]).trim().toLowerCase()==='решена'){
+        completed.add(String(row[li])+'::'+Number(row[ti]));
+      }
+    }
+  }else{
+    for(const row of readTaskObjects_()){
+      if(String(row['ID аккаунта'])===session.accountId&&String(row['Результат']).trim().toLowerCase()==='решена'){
+        completed.add(String(row['Занятие'])+'::'+Number(row['№ задачи']));
+      }
+    }
+  }
   const allowed=groups.some(group=>group.every(required=>completed.has('Занятие '+required.lessonId+'::'+required.taskId)));
   if(!allowed){
     throw new Error('Сначала выполни предыдущую задачу и дождись подтверждения сохранения результата.');
@@ -551,14 +575,14 @@ function readLessonAccess_() {
   });
   return access;
 }
-function taskAccessKey_(studentId,lessonId,taskId){return 'student:'+String(studentId)+':'+Number(lessonId)+':'+Number(taskId)}
+function taskAccessKey_(studentId,lessonId,taskId){return 'student:'+String(studentId)+':'+Number(lessonId)+':'+(taskId==='*'?'*':Number(taskId))}
 function readTaskAccess_(){
   const ss=SpreadsheetApp.getActiveSpreadsheet(),sheet=ss.getSheetByName(TASK_ACCESS_SHEET_NAME);
   if(!sheet||sheet.getLastRow()<2)return {};
   const values=sheet.getDataRange().getValues(),headers=values[0].map(String),li=headers.indexOf('Занятие'),ti=headers.indexOf('№ задачи'),ai=headers.indexOf('ID аккаунта'),oi=headers.indexOf('Открыто'),ui=headers.indexOf('Обновлено'),pi=headers.indexOf('ID преподавателя'),ci=headers.indexOf('Комментарий');
   const access={};
   values.slice(1).forEach(row=>{
-    const lesson=Number(row[li]),task=Number(row[ti]),student=String(row[ai]||'');
+    const lesson=Number(row[li]),task=row[ti]==='*'?'*':Number(row[ti]),student=String(row[ai]||'');
     if(!lesson||!task||!student)return;
     const opened=row[oi]===true||String(row[oi]).toLowerCase()==='true';
     access[taskAccessKey_(student,lesson,task)]={open:opened,updated:row[ui] instanceof Date?row[ui].toISOString():String(row[ui]||''),teacher:String(row[pi]||''),comment:String(row[ci]||'')};
@@ -566,20 +590,25 @@ function readTaskAccess_(){
   return access;
 }
 function setTaskAccess_(data,session){
-  const lessonId=Number(data.lessonId),taskId=Number(data.taskId),studentId=String(data.studentId||'').trim();
-  if(!Number.isInteger(lessonId)||lessonId<1||lessonId>COURSE_MAX_LESSON_NUMBER||!Number.isInteger(taskId)||taskId<1||!studentId)throw new Error('Укажи ученика, занятие и задачу.');
+  // One wildcard per account and lesson. Single-task grants survive its removal.
+  const all=data.action==='setLessonTaskAccess';
+  const lessonId=Number(data.lessonId),taskId=all?'*':Number(data.taskId),studentId=String(data.studentId||'').trim();
+  if(!Number.isInteger(lessonId)||lessonId<1||lessonId>COURSE_MAX_LESSON_NUMBER||(!all&&(!Number.isInteger(taskId)||taskId<1))||!studentId)throw new Error('Укажи ученика, занятие и задачу.');
   if(data.open!==true&&data.open!==null)throw new Error('Некорректное состояние ручного доступа.');
   if(!findAccountById_(studentId))throw new Error('Ученик не найден.');
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
+    if(data.open===true){
+      assertStudentLessonAccess_({role:'student',accountId:studentId},lessonId);
+    }
     const ss=SpreadsheetApp.getActiveSpreadsheet(),sheet=ss.getSheetByName(TASK_ACCESS_SHEET_NAME)||ss.insertSheet(TASK_ACCESS_SHEET_NAME);
     ensureHeaders_(sheet,TASK_ACCESS_HEADERS);
     const values=sheet.getDataRange().getValues(),headers=values[0].map(String),li=headers.indexOf('Занятие'),ti=headers.indexOf('№ задачи'),ai=headers.indexOf('ID аккаунта'),oi=headers.indexOf('Открыто'),ui=headers.indexOf('Обновлено'),pi=headers.indexOf('ID преподавателя'),ci=headers.indexOf('Комментарий');
-    const idx=values.findIndex((row,i)=>i>0&&Number(row[li])===lessonId&&Number(row[ti])===taskId&&String(row[ai]||'')===studentId);
+    const idx=values.findIndex((row,i)=>i>0&&Number(row[li])===lessonId&&String(row[ti])===String(taskId)&&String(row[ai]||'')===studentId);
     if(data.open===null){if(idx>0)sheet.deleteRow(idx+1);}
-    else {const row=idx>0?values[idx].slice():Array(headers.length).fill('');row[li]=lessonId;row[ti]=taskId;row[ai]=studentId;row[oi]=true;row[ui]=new Date();row[pi]=String(session.name||'Преподаватель');row[ci]=String(data.comment||'').slice(0,500);if(idx>0)sheet.getRange(idx+1,1,1,headers.length).setValues([row]);else sheet.appendRow(row);}
+    else {const row=idx>0?values[idx].slice():Array(headers.length).fill('');row[li]=lessonId;row[ti]=taskId;row[ai]=studentId;row[oi]=true;row[ui]=new Date();row[pi]=String(session.name||'Преподаватель');row[ci]=sheetText_(String(data.comment||'').slice(0,500));if(idx>0)sheet.getRange(idx+1,1,1,headers.length).setValues([row]);else sheet.appendRow(row);}
     SpreadsheetApp.flush();
-    return {success:true,accessVersion:3,taskAccess:readTaskAccess_()};
+    return {success:true,accessVersion:4,taskAccess:readTaskAccess_()};
   }finally{lock.releaseLock();}
 }
 function setLessonAccess_(data){
@@ -610,7 +639,7 @@ function setLessonAccess_(data){
     row[li]=lessonId;row[gi]=group;row[ai]=studentId;row[oi]=data.open===null?'':data.open;row[ui]=new Date();
     if(idx>0)sheet.getRange(idx+1,1,1,headers.length).setValues([row]);else sheet.appendRow(row);
     SpreadsheetApp.flush();
-    return {success:true,accessVersion:2,access:readLessonAccess_()};
+    return {success:true,accessVersion:4,access:readLessonAccess_()};
   }finally{lock.releaseLock();}
 }
 function findAccountByLogin_(login) {
@@ -641,7 +670,7 @@ function ensureHeaders_(sheet, headers) {
   const current = sheet.getRange(1,1,1,width).getValues()[0];
   const merged = current.slice();
   headers.forEach(h => { if (!merged.includes(h)) { const empty = merged.findIndex(v => !v); if (empty >= 0) merged[empty] = h; else merged.push(h); } });
-  sheet.getRange(1,1,1,merged.length).setValues([merged]);
+  if(merged.some((h,i)=>h!==current[i]))sheet.getRange(1,1,1,merged.length).setValues([merged]);
 }
 function migrateLegacyRows_(name, accountId) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TASKS_SHEET_NAME);
