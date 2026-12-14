@@ -77,6 +77,7 @@
     function visit(node) {
       if (!node || !node._astname) return;
       kinds.add(node._astname);
+      if(node.op?.prototype?._astname)kinds.add(node.op.prototype._astname);
       if(node._astname==='Index' && node.value?.func?.id?.v==='slice')kinds.add('Slice');
       if (node._astname === 'List' && task.original &&
           node.elts.length === task.original.length &&
@@ -102,6 +103,13 @@
       case 9: return [['Rose','Gold','Lime','Green','Sky','Navy','Violet'],
         ['Red','Blue','Yellow','Green','Red','Orange','Violet']];
       case 10: return [['A','B','C','D','E','F','G','H','I','J'],task.original.slice().reverse()];
+      case 15: {
+        const both=task.original.slice();
+        both[0]=17;
+        both[both.length-1]=3;
+        const only17=task.original.map(x=>x===5?17:x);
+        return [both,only17,task.original.map(x=>x+20)];
+      }
       default: return [];
     }
   }
@@ -115,6 +123,8 @@
       case 8: return a.reduce((x,y)=>x+y,0)/a.length;
       case 9: return a.map(x=>x==='Green'?'Зеленый':x==='Violet'?'Фиолетовый':x);
       case 10: return a.slice().reverse();
+      case 15: return [a.length,a[a.length-1],a.slice().reverse(),
+        a.includes(5)&&a.includes(17)?'YES':'NO',a.slice(1,-1)];
     }
   }
 
@@ -130,6 +140,16 @@
     } catch { return false; }
   }
 
+  function matchesListTask(id,output,expected) {
+    if(id===15){
+      const lines=normalizeOutput(output).split('\n');
+      return lines.length===5&&lines.every((line,i)=>i===3?
+        line.trim()===expected[i]:sameListOutput(line,expected[i]));
+    }
+    if(id===20||id===21||id===22)return normalizeOutput(output)===expected;
+    return sameListOutput(output,expected);
+  }
+
   async function checkLists(task, code, runTest, sk) {
     const variants=listVariants(task), totalTests=task.tests.length+variants.length;
     const failure=(category,feedback,passedTests=0)=>({type:'wrong_answer',category,feedback,totalTests,passedTests});
@@ -137,14 +157,19 @@
     for (const test of task.tests) {
       const result=await runTest(code,test.input);
       if (!result.ok) return {type:'execution_error',category:errorCategory(result.error),error:result.error,totalTests,passedTests};
-      const expected=task.original?listExpected(task.id,task.original):JSON.parse(test.expected);
-      if (!sameListOutput(result.output,expected)) return {...failure('wrong_output','',passedTests),expected:test.expected,actual:result.output};
+      const expected=task.original?listExpected(task.id,task.original):
+        test.expected.startsWith('[')?JSON.parse(test.expected.replace(/'/g,'"')):test.expected;
+      if (!matchesListTask(task.id,result.output,expected)) return {...failure('wrong_output','',passedTests),expected:test.expected,actual:result.output};
       passedTests++;
     }
+    if(!task.operation&&!variants.length)return {type:'success',category:'all_tests_passed',totalTests,passedTests};
     let plan;
     try { plan=listPlan(sk,code,task); }
     catch { return {type:'manual_review',category:'list_syntax'}; }
-    if (task.operation && !plan.kinds.has(task.operation)) {
+    if(task.operation==='ConcatRepeat'){
+      if(!plan.kinds.has('Add')||!plan.kinds.has('Mult'))
+        return failure('required_operation','Используй оба действия над списками. Объедини части знаком + и повтори нужные части знаком *.');
+    }else if (task.operation && !plan.kinds.has(task.operation)) {
       return failure('required_operation',{Index:'Получи элемент по индексу в квадратных скобках.',Slice:'Используй срез с двоеточием.',Delete:'Для удаления используй оператор del.'}[task.operation]);
     }
     if (variants.length) {
@@ -162,7 +187,7 @@
       for(const values of variants){
         const source=code.slice(0,start)+JSON.stringify(values)+code.slice(start+end+1);
         const result=await runTest(source,[]);
-        if (!result.ok || !sameListOutput(result.output,listExpected(task.id,values)))
+        if (!result.ok || !matchesListTask(task.id,result.output,listExpected(task.id,values)))
           return failure('list_values','На примере ответ верный. При замене значений в списке результат отличается. Проверь, что программа получает ответ из списка.',passedTests);
         passedTests++;
       }

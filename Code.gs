@@ -148,11 +148,17 @@ function handleAction_(data) {
       const ownTaskAccess={};
       Object.keys(taskAccess).forEach(key=>{if(key.startsWith('student:'+session.accountId+':'))ownTaskAccess[key]=taskAccess[key]});
       const listsOpen=own['student:'+session.accountId+':12'] ?? own[group+':12'];
-      const reviews=listsOpen&&hasListReview_(session)?[LIST_REVIEW_ID]:[];
-      return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess,reviews};
+      const progress=listsOpen && listReviewProgress_(session);
+      const reviews=progress?[LIST_REVIEW_ID]:[];
+      const deferredListTasks=progress?progress.deferred:[];
+      return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess,reviews,deferredListTasks};
     }
     requireRole_(session,'teacher');
     return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,access,taskAccess:readTaskAccess_()};
+  }
+  if (data.action === 'deferListTask') {
+    requireRole_(session,'student');
+    return deferListTask_(data,session);
   }
   if (data.action === 'setLessonAccess') {
     requireRole_(session,'teacher');
@@ -426,7 +432,9 @@ function recordManualReviewCompletion_(reviewRow, reviewHeaders, reviewId) {
 
 // Store the review in the existing quiz sheet, in workbook order regardless of shuffle.
 const LIST_REVIEW_ID = 'lists-v1';
-const LIST_TASK_IDS = [4,5,6,7,8,9,10,18];
+const LIST_TASK_IDS = [4,5,6,7,8,9,10,18,1,2,11,13,14,3,12,16,17,19,20,21,22,15];
+const LIST_OPTIONAL_IDS = [18,11,12,16,17,19,20,21,22,15];
+const LIST_DEFERRED_COLUMN = 'Отложено · списки';
 const LIST_REVIEW_KEY = ['B','B','A','A','A','C','B','B','E','C','B','C','A','3','E','D','B','B','D','E','B','B','B','D','6','ABDEF','C'];
 function listReviewRecord_(data,session){
   assertStudentLessonAccess_(session,12);
@@ -445,12 +453,37 @@ function listReviewRecord_(data,session){
   });
   return {answers,result:'Занятие 12: '+score+' / '+answers.length};
 }
-function hasListReview_(session){
+function listReviewProgress_(session){
   const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUIZ_SHEET_NAME);
   if(!sheet || sheet.getLastRow()<2)return false;
   const rows=sheet.getDataRange().getValues(),header=rows[0].map(String);
   const account=header.indexOf('ID аккаунта'),review=header.indexOf('ID повторения');
-  return rows.slice(1).some(row=>String(row[account])===session.accountId && row[review]===LIST_REVIEW_ID);
+  // Keep the route on the first review even if the pupil retakes the quiz.
+  const index=rows.findIndex((row,i)=>i>0&&String(row[account])===session.accountId&&row[review]===LIST_REVIEW_ID);
+  if(index<0)return null;
+  const ids=String(rows[index][header.indexOf(LIST_DEFERRED_COLUMN)]||'').split('|').map(Number);
+  return {sheet,row:index+1,deferred:LIST_OPTIONAL_IDS.filter(id=>ids.includes(id))};
+}
+
+function deferListTask_(data,session){
+  const taskId=Number(data.taskId);
+  if(Number(data.lessonId)!==12||!LIST_OPTIONAL_IDS.includes(taskId))throw new Error('Можно отложить только необязательную задачу.');
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    assertStudentLessonAccess_(session,12);
+    const progress=listReviewProgress_(session);
+    if(!progress)throw new Error('Сначала пройди повторение изученного.');
+    const {sheet,row,deferred}=progress;
+    if(!deferred.includes(taskId)){
+      assertPreviousTaskCompleted_(session,12,taskId,undefined,progress);
+      deferred.push(taskId);
+      ensureHeaders_(sheet,[LIST_DEFERRED_COLUMN]);
+      const headers=sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0];
+      sheet.getRange(row,headers.indexOf(LIST_DEFERRED_COLUMN)+1,1,1).setValues([[deferred.join('|')]]);
+      SpreadsheetApp.flush();
+    }
+    return {success:true,deferredListTasks:deferred};
+  }finally{lock.releaseLock();}
 }
 function saveQuiz_(data) {
   const session = requireSession_(data.token);
@@ -588,7 +621,7 @@ function taskPrerequisiteGroups_(lessonId,taskId) {
   if(lesson===12){
     const index=LIST_TASK_IDS.indexOf(task);
     if(index<0)throw new Error('Задачи с таким номером нет в занятии 12.');
-    return [LIST_TASK_IDS.slice(0,index).filter(id=>id!==18).map(taskId=>({lessonId:12,taskId}))];
+    return [LIST_TASK_IDS.slice(0,index).map(taskId=>({lessonId:12,taskId}))];
   }
   if(lesson===5&&task===14)return [[{lessonId:5,taskId:12}]];
   if(lesson===8&&task===10)return [[]];
@@ -597,7 +630,7 @@ function taskPrerequisiteGroups_(lessonId,taskId) {
   if(task<=1)return [[]];
   return [[{lessonId:lesson,taskId:task-1}]];
 }
-function assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues) {
+function assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues,progress) {
   if(Number(lessonId)===8&&LESSON8_ALL_TASKS_OPEN)return;
   const groups=taskPrerequisiteGroups_(lessonId,taskId);
   if(Number(lessonId)!==12&&(!groups.length||groups.some(group=>!group.length)))return;
@@ -623,11 +656,15 @@ function assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues) {
       }
     }
   }
+  let deferred=[];
   if(Number(lessonId)===12){
     if(completed.has('Занятие 12::'+Number(taskId)))return;
-    if(!hasListReview_(session))throw new Error('Сначала пройди повторение изученного и дождись сохранения результата.');
+    const review=progress||listReviewProgress_(session);
+    if(!review)throw new Error('Сначала пройди повторение изученного и дождись сохранения результата.');
+    deferred=review.deferred;
   }
-  const allowed=groups.some(group=>group.every(required=>completed.has('Занятие '+required.lessonId+'::'+required.taskId)));
+  const allowed=groups.some(group=>group.every(required=>completed.has('Занятие '+required.lessonId+'::'+required.taskId)||
+    (required.lessonId===12&&deferred.includes(required.taskId))));
   if(!allowed){
     throw new Error('Сначала выполни предыдущую задачу и дождись подтверждения сохранения результата.');
   }

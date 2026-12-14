@@ -766,9 +766,9 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css">
-<script src="checker.js?v=lists1"></script>
-<script src="lists-lesson.js"></script>
-<script src="course-activities.js"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
+<script src="checker.js?v=lists22"></script>
+<script src="lists-lesson.js?v=22"></script>
+<script src="course-activities.js?v=22"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
 function readLocalJSON(key,fallback=null){
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
   catch(error){console.warn('Не удалось прочитать локальные данные:',key,error);return fallback;}
@@ -834,6 +834,8 @@ function applyStudentAccess(session,result){
   COURSE_CONFIG.maxLessonNumber=Number(result.maxLessonNumber)||COURSE_CONFIG.maxLessonNumber;
   lessonAccessGroup=result.group||session.group||'individual';
   lessonAccessState=result.access||{};
+  const deferredChanged=Array.isArray(result.deferredListTasks)&&JSON.stringify(state.deferredListTasks||[])!==JSON.stringify(result.deferredListTasks);
+  if(deferredChanged)state.deferredListTasks=result.deferredListTasks;
   const reviewChanged=Array.isArray(result.reviews)&&JSON.stringify(state.completedReviews||[])!==JSON.stringify(result.reviews);
   if(Array.isArray(result.reviews)){
     state.completedReviews=result.reviews;
@@ -842,7 +844,7 @@ function applyStudentAccess(session,result){
   session.group=lessonAccessGroup;
   localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(session));
   lastAccessCheck=Date.now();
-  const changed=reviewChanged||before!==JSON.stringify([lessonAccessGroup,lessonAccessState,taskAccessState,COURSE_CONFIG.maxLessonNumber]);
+  const changed=deferredChanged||reviewChanged||before!==JSON.stringify([lessonAccessGroup,lessonAccessState,taskAccessState,COURSE_CONFIG.maxLessonNumber]);
   if(changed){
     const t=currentTask();
     if(typeof theoryModal!=='undefined'&&theoryModal.dataset.lesson&&!lessonIsVisibleForCurrentStudent(theoryModal.dataset.lesson))closeModal(theoryModal);
@@ -3039,6 +3041,12 @@ function taskCompletionConfirmed(task){
 }
 function taskAccessKey(task){return 'student:'+String(authSession&&authSession.accountId||'')+':'+Number(task.lessonId)+':'+Number(task.id)}
 function taskManuallyOpened(task){const entry=taskAccessState&&taskAccessState[taskAccessKey(task)];return entry?.open===true||taskAccessState['student:'+authSession?.accountId+':'+Number(task.lessonId)+':*']?.open===true}
+function taskIsDeferred(task){
+  return task.lessonId===12&&task.optional&&state.deferredListTasks?.includes(task.id)&&!taskCompletionConfirmed(task);
+}
+function nextRouteTask(lesson){
+  return lesson.tasks.find(t=>!taskCompletionConfirmed(t)&&!taskIsDeferred(t));
+}
 function taskIsAvailable(task){
   if(!task)return false;
   if(authSession&&authSession.role==='student'&&task.hiddenFromStudent===true)return false;
@@ -3061,7 +3069,7 @@ function taskIsAvailable(task){
   if(index<0)return false;
   if(lesson.reviewId){
     if(lesson.requiredReview&&!state.completedReviews?.includes(lesson.reviewId))return false;
-    return lesson.tasks.slice(0,index).filter(t=>!t.optional&&!t.hiddenFromStudent).every(taskCompletionConfirmed);
+    return lesson.tasks.slice(0,index).every(t=>t.hiddenFromStudent||taskCompletionConfirmed(t)||taskIsDeferred(t));
   }
   if(index===0)return true;
   const previous=lesson.tasks.slice(0,index).reverse().find(item=>!(authSession&&authSession.role==='student'&&item.hiddenFromStudent===true));
@@ -3069,7 +3077,7 @@ function taskIsAvailable(task){
 }
 function firstAvailableStudentTask(){
   const available=allTasks.filter(task=>lessonIsVisibleForCurrentStudent(task.lessonId)&&taskIsAvailable(task));
-  return available.find(task=>!taskCompletionConfirmed(task))||available[available.length-1]||null;
+  return available.find(task=>!taskCompletionConfirmed(task)&&!taskIsDeferred(task))||available[available.length-1]||null;
 }
 function levelOrder(level){return {past:1,pro:2,boss:3,hard:4}[level]||1}
 
@@ -3473,27 +3481,51 @@ function renderNav(){
     const groups={past:[],pro:[],base:[],medium:[],hard:[],boss:[],project:[],homework:[]};
     l.tasks.forEach(t=>groups[t.level].push(t));
     const groupOrder=l.id===8?['project','past','pro','base','medium','hard','boss','homework']:l.id===10?['project']:Object.keys(groups);
-    groupOrder.forEach(level=>{
-      const arr=groups[level];
+    // Keep workbook order even where the level changes between two tasks.
+    const sections=[];
+    if(l.reviewId){
+      for(const task of l.tasks){
+        const prev=sections[sections.length-1];
+        if(!prev||prev.level!==task.level)sections.push({level:task.level,arr:[]});
+        sections[sections.length-1].arr.push(task);
+      }
+    }else groupOrder.forEach(level=>sections.push({level,arr:groups[level]}));
+    const deferred=document.createElement('details');
+    const activeStep=l.reviewId&&authSession?.role==='student'&&reviewComplete(l)?nextRouteTask(l):null;
+    const inDeferredMenu=t=>authSession?.role==='student'&&taskIsDeferred(t)&&!taskManuallyOpened(t)&&!state.unsentResults?.[t.key];
+    sections.forEach(({level,arr})=>{
       const visibleTasks=authSession&&authSession.role==='student'?arr.filter(t=>taskIsAvailable(t)):arr;
       if(authSession&&authSession.role==='student')visibleTasks.splice(0,visibleTasks.length,...visibleTasks.filter(t=>!t.hiddenFromStudent));
       if(!visibleTasks.length)return;
       const lt=document.createElement('div');
       lt.className='level-title';
       lt.textContent={past:'ОСНОВНОЙ МАРШРУТ',pro:'PRO',base:'БАЗОВЫЙ УРОВЕНЬ',medium:'СРЕДНИЙ УРОВЕНЬ',hard:'СУПЕР / ДОПОЛНИТЕЛЬНЫЕ',boss:'BOSS',project:l.id===10?'ПРОЕКТЫ И ИСПЫТАНИЯ':'ПРОЕКТ «УГАДАЙ ЧИСЛО 2.0»',homework:'ДОМАШНЕЕ ЗАДАНИЕ'}[level];
-      if(l.chapters)lt.textContent=level==='base'?'ОСНОВА':'РАЗВИТИЕ · НЕОБЯЗАТЕЛЬНО';
-      body.appendChild(lt);
+      if(l.chapters)lt.textContent=level==='base'?'ОСНОВА':level==='boss'?'ЭКСПЕРТ · НЕОБЯЗАТЕЛЬНО':'РАЗВИТИЕ · НЕОБЯЗАТЕЛЬНО';
+      if(visibleTasks.some(t=>!inDeferredMenu(t)))body.appendChild(lt);
       visibleTasks.forEach(t=>{
         const b=document.createElement('button');
         b.className='task-button '+(t.key===state.currentKey?'active ':'')+(taskCompletionConfirmed(t)?'solved':'');
         if(t.moduleSection)b.dataset.moduleSection=t.moduleSection;
         b.innerHTML=`<span class="task-stars">${t.stars||''}</span><span>${escapeHtml(t.title)}</span><span class="task-manual-open" title="Открыто преподавателем">${taskManuallyOpened(t)?'🔓':''}</span><span class="task-check">${taskCompletionConfirmed(t)?'✓':''}</span>`;
         b.onclick=()=>t.moduleSection&&typeof window.openLesson10Section==='function'?window.openLesson10Section(t.moduleSection,t.key):selectTask(t.key);
-        body.appendChild(b);
+        if(inDeferredMenu(t)){
+          deferred.append(b);
+          if(t.key===state.currentKey)deferred.open=true;
+        }else body.appendChild(b);
+        if(t===activeStep&&t.optional&&!state.unsentResults?.[t.key]&&l.tasks.some(other=>!taskIsAvailable(other))){
+          body.append(activityButton('Отложить №'+t.id+' и продолжить →',e=>deferListTask(t,e.currentTarget),'lesson-theory-link defer-task'));
+        }
       });
     });
+    if(deferred.childElementCount){
+      const label=document.createElement('summary');
+      label.className='lesson-theory-link';
+      label.textContent='Отложенные задачи · '+deferred.childElementCount;
+      deferred.prepend(label);
+      body.append(deferred);
+    }
     if(authSession&&authSession.role==='student'&&l.tasks.some(t=>!taskIsAvailable(t))){
-      const note=document.createElement('div');note.className='task-locked-note';note.textContent=l.requiredReview&&!reviewComplete(l)?'Первая задача откроется только после повторения изученного. Ответь на все вопросы и дождись подтверждения сервера.':l.id===8?'Следующий этап проекта открывается после успешной проверки и подтверждённого сохранения предыдущего. После четвёртого этапа откроются самостоятельные задачи.':'Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.';body.appendChild(note);
+      const note=document.createElement('div');note.className='task-locked-note';note.textContent=l.requiredReview&&!reviewComplete(l)?'Первая задача откроется только после повторения изученного. Ответь на все вопросы и дождись подтверждения сервера.':activeStep?.optional&&!state.unsentResults?.[activeStep.key]?'Реши задачу или отложи её. К отложенным можно вернуться в любой момент.':l.id===8?'Следующий этап проекта открывается после успешной проверки и подтверждённого сохранения предыдущего. После четвёртого этапа откроются самостоятельные задачи.':'Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.';body.appendChild(note);
     }
     if(l.reviewId&&authSession?.role==='student'&&!reviewComplete(l)){
       const pending=readLocalJSON(quizQueueKey(authSession),[]).find(q=>q.reviewId===l.reviewId);
@@ -4167,7 +4199,7 @@ function setRating(value){
 function selectTask(key){const t=allTasks.find(x=>x.key===key);if(!t){showStatus('warning','Задача не найдена в каталоге курса.');return}if(authSession&&authSession.role==='student'&&(!lessonIsVisibleForCurrentStudent(t.lessonId)||!taskIsAvailable(t))){showStatus('warning','Эта задача пока закрыта. Сначала выполни предыдущую задачу и дождись подтверждения сохранения результата.');return}if(freeTerminalLesson!==null)leaveFreeTerminal();closeQuiz();closeTeacherDashboard();closeStudentDashboard();state.currentKey=key;state.openLessons[t.lessonId]=true;saveState();renderNav();loadTask()}
 function escapeHtml(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;').replaceAll("'",'&#039;')}
 function isLesson9NumberAnswer(t){return t.lessonId===9&&t.answerMode==='number'}
-function renderTestData(t){if(isLesson9NumberAnswer(t)){taskExamples.innerHTML='';return}if(Array.isArray(t.tests)&&t.tests.length){const publicTests=t.tests.slice(0,Math.min(3,t.tests.length));let html='<table class=\"test-table\"><thead><tr><th class=\"test-number\">№ Теста</th><th>Входные данные</th><th>Выходные данные</th><th></th></tr></thead><tbody>';publicTests.forEach((test,i)=>{const input=(test.input||[]).join('\n');html+=`<tr><td class=\"test-number\">${i+1}</td><td><span class=\"test-code\">${escapeHtml(input||'Нет ввода')}</span><button ${input?'':'hidden'} class=\"test-use\" data-test-index=\"${i}\">Использовать этот тест</button></td><td><span class=\"test-code\">${escapeHtml(test.expected||'')}</span></td><td></td></tr>`});html+='</tbody></table>';taskExamples.innerHTML=html;taskExamples.querySelectorAll('.test-use').forEach(btn=>btn.onclick=()=>{const test=publicTests[Number(btn.dataset.testIndex)];const rawInput=test&&test.input!==undefined&&test.input!==null?test.input:[];if(Array.isArray(rawInput))selectedTestInputs=rawInput.map(value=>String(value));else if(typeof rawInput==='string')selectedTestInputs=rawInput.split(/\r?\n/);else selectedTestInputs=[String(rawInput)];stdinInput.value=selectedTestInputs.join('\n');stdinInput.hidden=false;stdinInput.removeAttribute('aria-hidden');if(pendingTerminalInput&&!pendingTerminalInput.submitted&&selectedTestInputs.length){const preset=String(selectedTestInputs.shift());pendingTerminalInput.value=preset;terminalInput.value=preset;terminalInput.focus();}state.inputs[t.key]=stdinInput.value;saveState();showStatus('info',pendingTerminalInput?'Тест подставлен в активное поле терминала. При необходимости измени значение и нажми Enter.':`Тест ${Number(btn.dataset.testIndex)+1} подставлен в поле ввода. При необходимости измени значения вручную и нажми «Запустить код».`);});return}taskExamples.innerHTML=`<div class=\"test-data-empty\"><strong>Примеры:</strong> ${escapeHtml(t.examples||'Для этой задачи используй свои тестовые данные.')}<br><br>В этой задаче открытые тесты не перечислены. Проверь программу на нескольких собственных вариантах, а затем отправь её на скрытую проверку.</div>`}
+function renderTestData(t){if(isLesson9NumberAnswer(t)){taskExamples.innerHTML='';return}if(Array.isArray(t.tests)&&t.tests.length){const publicTests=t.tests.slice(0,t.exampleCount||3);let html='<table class=\"test-table\"><thead><tr><th class=\"test-number\">№ Теста</th><th>Входные данные</th><th>Выходные данные</th><th></th></tr></thead><tbody>';publicTests.forEach((test,i)=>{const input=(test.input||[]).join('\n');html+=`<tr><td class=\"test-number\">${i+1}</td><td><span class=\"test-code\">${escapeHtml(input||'Нет ввода')}</span><button ${input?'':'hidden'} class=\"test-use\" data-test-index=\"${i}\">Использовать этот тест</button></td><td><span class=\"test-code\">${escapeHtml(test.expected===''&&t.lessonId===12?'Пустая строка':test.expected||'')}</span></td><td></td></tr>`});html+='</tbody></table>';taskExamples.innerHTML=html;taskExamples.querySelectorAll('.test-use').forEach(btn=>btn.onclick=()=>{const test=publicTests[Number(btn.dataset.testIndex)];const rawInput=test&&test.input!==undefined&&test.input!==null?test.input:[];if(Array.isArray(rawInput))selectedTestInputs=rawInput.map(value=>String(value));else if(typeof rawInput==='string')selectedTestInputs=rawInput.split(/\r?\n/);else selectedTestInputs=[String(rawInput)];stdinInput.value=selectedTestInputs.join('\n');stdinInput.hidden=false;stdinInput.removeAttribute('aria-hidden');if(pendingTerminalInput&&!pendingTerminalInput.submitted&&selectedTestInputs.length){const preset=String(selectedTestInputs.shift());pendingTerminalInput.value=preset;terminalInput.value=preset;terminalInput.focus();}state.inputs[t.key]=stdinInput.value;saveState();showStatus('info',pendingTerminalInput?'Тест подставлен в активное поле терминала. При необходимости измени значение и нажми Enter.':`Тест ${Number(btn.dataset.testIndex)+1} подставлен в поле ввода. При необходимости измени значения вручную и нажми «Запустить код».`);});return}taskExamples.innerHTML=`<div class=\"test-data-empty\"><strong>Примеры:</strong> ${escapeHtml(t.examples||'Для этой задачи используй свои тестовые данные.')}<br><br>В этой задаче открытые тесты не перечислены. Проверь программу на нескольких собственных вариантах, а затем отправь её на скрытую проверку.</div>`}
 function updateSubmitButton(){const t=currentTask();const solved=!!state.solved[t.key]||!!(t.legacyAliasKey&&taskCompletionConfirmed(t));runButton.disabled=solved;runButton.textContent='✓ Задача решена'}
 function loadTaskImage(t){
   const wrap=document.getElementById('taskImageWrap');

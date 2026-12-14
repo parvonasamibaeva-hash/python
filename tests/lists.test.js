@@ -22,9 +22,9 @@ function setup(){
 
 test('one catalog entry, stable workbook IDs and no bonus in the required total',()=>{
   assert.equal(lesson.accessDefault,false);
-  assert.deepEqual(ids,[4,5,6,7,8,9,10,18]);
-  assert.deepEqual(lesson.tasks.filter(t=>t.optional).map(t=>t.id),[18]);
-  assert.equal(lesson.chapters.length,11);
+  assert.deepEqual(ids,[4,5,6,7,8,9,10,18,1,2,11,13,14,3,12,16,17,19,20,21,22,15]);
+  assert.deepEqual(lesson.tasks.filter(t=>t.optional).map(t=>t.id),[18,11,12,16,17,19,20,21,22,15]);
+  assert.equal(lesson.chapters.length,14);
   assert.equal(lesson.experiment.length,9);
   assert.equal(html.match(/lessons\.push\(window.listsLesson\)/g).length,1);
   assert.ok(lesson.tasks.every(t=>t.tests.length&&t.hint.split('\n\n').length>=3));
@@ -42,7 +42,7 @@ test('server review is per account, complete, resumable, and has no pass mark',(
   assert.throws(()=>ctx.saveQuiz_({...review,responses:responses.slice(1)}),/27/);
   assert.throws(()=>ctx.saveQuiz_({...review,responses:responses.map(()=> '')}),/ответ/);
   assert.throws(()=>ctx.saveQuiz_({...review,token:'b'}),/не открыл/);
-  assert.throws(()=>submit(3),/нет/);
+  assert.throws(()=>submit(23),/нет/);
   const wrong=responses.map(x=>['3','6'].includes(x)?'0':x==='A'?'B':'A');
   assert.equal(ctx.saveQuiz_({...review,responses:wrong}).reviewId,lesson.reviewId);
   assert.ok(ctx.saveQuiz_(review).duplicate);
@@ -96,15 +96,54 @@ test('client and Code.gs agree for each step, including an out-of-order success 
   ui.state.solved['12-4']=true;
   ui.state.unsentResults['12-4']={solution:'checked'};
   compare([4,9]);
-  for(const id of [4,5,6,7,8,10,18]){
+  for(const id of ids.filter(id=>id!==9)){
     submit(id);
     assert.ok(submit(id).duplicate);
-    const next=[4,5,6,7,8,10,18].find(x=>x>id);
-    compare(ids.filter(x=>x<=id||x===next||x===9));
+    const next=ids.find(x=>x!==9&&ids.indexOf(x)>ids.indexOf(id));
+    compare(ids.filter(x=>ids.indexOf(x)<=ids.indexOf(id)||x===next||x===9));
   }
-  assert.equal(sheets['Задачи'].rows.length,9);
-  assert.equal(call('getTeacherTasks').tasks.length,8);
+  assert.equal(sheets['Задачи'].rows.length,23);
+  assert.equal(call('getTeacherTasks').tasks.length,22);
   assert.equal(call('getStudentTasks',{token:'b'}).tasks.length,0);
+});
+
+test('defer only after reaching an optional step, resume after reload without solving it',()=>{
+  const {ctx,call,access,submit}=setup();
+  const defer=(taskId,token='a')=>call('deferListTask',{lessonId:12,token,taskId});
+  call('setLessonAccess',settings);
+  assert.throws(()=>defer(18),/повторение/);
+  ctx.saveQuiz_(review);
+  assert.throws(()=>defer(4),/необязательную/);
+  assert.throws(()=>defer(18),/предыдущую/);
+  assert.throws(()=>defer(18,'b'),/не открыл/);
+  const ui=vm.createContext({authSession:student,getLesson:()=>lesson,lessonIsVisibleForCurrentStudent:()=>true,
+    state:{confirmedSolved:{},completedReviews:[lesson.reviewId]},taskAccessState:{}});
+  vm.runInContext(html.slice(html.indexOf('function taskCompletionConfirmed('),html.indexOf('function firstAvailableStudentTask(')),ui);
+  for(const t of lesson.tasks){
+    assert.equal(ui.nextRouteTask(lesson).id,t.id);
+    assert.ok(ui.taskIsAvailable(t));
+    const next=lesson.tasks[ids.indexOf(t.id)+1];
+    if(next){
+      assert.ok(!ui.taskIsAvailable(next));
+      assert.throws(()=>submit(next.id),/предыдущую/);
+    }
+    if(t.optional){
+      defer(t.id);
+      defer(t.id);
+      ui.state.deferredListTasks=access('a').deferredListTasks;
+      assert.ok(ui.taskIsDeferred(t));
+      assert.ok(!ui.taskCompletionConfirmed(t));
+    }else{
+      submit(t.id);
+      ui.state.confirmedSolved[t.key]=true;
+    }
+  }
+  ctx.saveQuiz_({...review,submissionId:'second'});
+  assert.equal(access('a').deferredListTasks.length,10);
+  assert.equal(access('b').deferredListTasks.length,0);
+  assert.equal(call('getTeacherTasks').tasks.length,12);
+  assert.ok(submit(11).success);
+  assert.ok(submit(15).success);
 });
 
 test('drafts, ratings and confirmed code stay in the authenticated account',()=>{
@@ -147,6 +186,45 @@ for q in d['questions']:
         assert answer==(q['answer'] if 'answer' in q else q['options'][q['correct']]),q
         n+=1
 for t in d['tasks']:
+    key=t['id']
+    if key not in [4,5,6,7,8,9,10,15,18]:
+        for case in t['tests']:
+            vals=case['input']
+            m=int(vals[0]) if vals else 0
+            rows=vals[1:m+1]
+            if key==1: result=list(range(m+1))[1:]
+            if key==2: result=[chr(97+i) for i in range(m)]
+            if key==3: result=[i for i in range(1,m+1) if i%2]
+            if key==11:
+                env={}
+                exec(t['starter'].split('print()')[0],env)
+                result=env['numbers1']+env['numbers1']+8*env['numbers2']+env['numbers3']
+            if key==12: result=[chr(96+i)*i for i in range(1,27)]
+            if key==13: result=rows
+            if key==14: result=[int(x)*int(x)*int(x) for x in rows]
+            if key==16: result=sorted([m//k for k in range(1,m+1) if m%k==0])
+            if key==17: result=[int(rows[i])+int(rows[i-1]) for i in range(1,m)]
+            if key==19: result=[ch for word in rows for ch in word]
+            if key==20:
+                k=int(vals[-1])
+                result=''.join(word[k-1] for word in rows if len(word)>=k)
+            if key==21: result=' '.join(str(1<<j) for j in range(m))
+            if key==22:
+                selected=[]
+                for x in range(100,1000):
+                    if 100<=(x//100)*(x//10%10)*(x%10)<=999: selected.append(x)
+                    if len(selected)==m: break
+                result=' '.join(map(str,selected))
+            assert str(result)==case['expected'],(key,case,result)
+            n+=1
+        continue
+    if key==15:
+        for i,a in enumerate([t['original']]+t['hidden']):
+            result=[len(a),a[-1],a[::-1],'YES' if 5 in a and 17 in a else 'NO',a[1:-1]]
+            assert result==t['expected'][i]
+            if not i: assert '\n'.join(map(str,result))==t['tests'][0]['expected']
+            n+=1
+        continue
     if t['id']==18:
         for case in t['tests']:
             seq=list(map(int,case['input'][1:]))
@@ -164,5 +242,5 @@ for t in d['tasks']:
         n+=1
 print(n)
 `],{input:JSON.stringify({...lesson,tasks:data}),encoding:'utf8'});
-  assert.ok(Number(totals)>40);
+  assert.ok(Number(totals)>115);
 });

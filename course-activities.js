@@ -14,7 +14,7 @@ function showChapters(lesson) {
   modalTitle.textContent=lesson.title+' · '+lesson.subtitle;
   const book=document.createElement('div');
   book.className='course-book';
-  book.innerHTML='<header><b>Списки в Python</b><p>От первого элемента до целого среза. Раскрой нужный раздел, чтобы увидеть пример кода и его результат.</p></header>';
+  book.innerHTML='<header><b>Списки в Python</b><p>Как взять элемент по индексу, заполнить список в цикле и сравнить соседей. Раскрой нужный раздел, чтобы увидеть пример.</p></header>';
   lesson.chapters.forEach(([title,blocks],i)=>{
     const section=document.createElement('details');
     section.open=i===0;
@@ -54,6 +54,31 @@ function showExperiment(lesson){
   document.querySelector('#editorCard h3').textContent='Напиши программу для эксперимента';
 }
 
+async function deferListTask(task,button){
+  const session=authSession,lesson=getLesson(task.lessonId);
+  if(session?.role!=='student'||!task.optional||nextRouteTask(lesson)!==task||state.unsentResults?.[task.key])return;
+  button.disabled=true;
+  const label=button.textContent;
+  button.textContent='Сохраняем…';
+  try{
+    const result=await authRequest({action:'deferListTask',token:session.token,lessonId:lesson.id,taskId:task.id});
+    if(session!==authSession)return;
+    if(!result.success||!result.deferredListTasks?.includes(task.id))throw Error(result.error||'Сервер не подтвердил перенос.');
+    state.deferredListTasks=result.deferredListTasks;
+    saveState();
+    renderNav();
+    if(!lessonIsVisibleForCurrentStudent(lesson.id))return;
+    const next=nextRouteTask(lesson);
+    if(next&&taskIsAvailable(next))selectTask(next.key);
+    else if(!next)showLessonSummary(lesson);
+  }catch(error){
+    if(session!==authSession)return;
+    button.disabled=false;
+    button.textContent=label;
+    showAccessNotice('Не удалось отложить задачу. '+error.message);
+  }
+}
+
 function showLessonSummary(lesson){
   theoryModal.dataset.lesson=lesson.id;
   if(!lessonIsVisibleForCurrentStudent(lesson.id))return;
@@ -66,7 +91,7 @@ function showLessonSummary(lesson){
   block.className='course-book';
   block.innerHTML='<header><b>Основа · '+completed.length+' из '+required.length+'</b><p>Дополнительных задач решено — '+extras.length+'. Они не влияют на завершение занятия.</p></header>'+
     '<p>'+escapeHtml(lesson.summary)+'</p>';
-  const next=required.find(t=>!taskCompletionConfirmed(t)&&taskIsAvailable(t));
+  const next=lesson.tasks.find(t=>!taskCompletionConfirmed(t)&&!taskIsDeferred(t)&&taskIsAvailable(t));
   if(next)block.append(activityButton('Продолжить работу',()=>{closeModal(theoryModal);selectTask(next.key);}));
   else if(authSession?.role==='student'&&!reviewComplete(lesson))block.append(activityButton('Пройти повторение',()=>{closeModal(theoryModal);openQuiz(null,lesson.id);}));
   else if(completed.length===required.length)block.append('Все обязательные задачи решены.');
@@ -177,7 +202,7 @@ function renderReviewAnswer(area,q){
 function showReviewNext(lesson){
   const box=document.getElementById('quizResult');
   if(!quizState.finished||activeQuizLesson!==lesson.id||!reviewComplete(lesson)||box.querySelector('.activity-button'))return;
-  const next=lesson.tasks.find(t=>taskIsAvailable(t)&&!taskCompletionConfirmed(t));
+  const next=lesson.tasks.find(t=>taskIsAvailable(t)&&!taskCompletionConfirmed(t)&&!taskIsDeferred(t));
   box.append(activityButton(next?'Перейти к задачам →':'Итоги занятия',()=>{
     if(next)selectTask(next.key);else showLessonSummary(lesson);
   }));

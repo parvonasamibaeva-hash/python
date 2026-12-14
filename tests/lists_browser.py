@@ -144,10 +144,48 @@ try:
     p = new("t")
     a = new("a")
     b = new("b")
-    assert tasks(p) == 8 and lesson(a).count() == lesson(b).count() == 0
+    assert tasks(p) == 22 and lesson(a).count() == lesson(b).count() == 0
+    order_ids = [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        18,
+        1,
+        2,
+        11,
+        13,
+        14,
+        3,
+        12,
+        16,
+        17,
+        19,
+        20,
+        21,
+        22,
+        15,
+    ]
+
+    def menu_ids(page):
+        return [
+            int(t.split(".")[0].split()[1])
+            for t in lesson(page).locator(".task-button").all_text_contents()
+        ]
+
+    assert menu_ids(p) == order_ids
     p.click("#teacherDashboardButton")
     p.wait_for_function("accessReady")
     p.select_option("#taskAccessLesson", "12")
+    assert (
+        p.locator("#taskAccessTask option").evaluate_all(
+            "options => options.map(o=>Number(o.value))"
+        )
+        == order_ids
+    )
     p.select_option("#taskAccessStudent", "a")
 
     def grant(widget):
@@ -163,7 +201,7 @@ try:
     l = show(a)
     assert tasks(a) == 0 and "только после повторения" in l.inner_text()
     l.get_by_text("Теория", exact=True).click()
-    assert a.locator("#modalBody .course-book details").count() == 11
+    assert a.locator("#modalBody .course-book details").count() == 14
     a.click("#closeTheory")
     l.get_by_text("Эксперимент в терминале").click()
 
@@ -284,7 +322,7 @@ try:
     grant("taskAccessOpenButton")
     assert tasks(a) == 3
     grant("openAllTasks")
-    assert tasks(a) == 8 and l.locator(".solved").count() == 1
+    assert tasks(a) == 22 and l.locator(".solved").count() == 1
     grant("resetAllTasks")
     assert tasks(a) == 3
     grant("taskAccessResetButton")
@@ -311,24 +349,83 @@ try:
     l.get_by_text("Итоги занятия").click()
     print(a.inner_text("#modalBody"))
     a.click("#closeTheory")
+    assert "7 из 12" in a.inner_text("#modalBody")
+    drop.append("deferListTask")
+    l.locator(".defer-task").click()
+    a.wait_for_function(
+        "document.querySelector('#accessNotice').textContent.includes('Не удалось отложить')"
+    )
+    assert tasks(a) == 8
+    l.locator(".defer-task").click()
+    a.wait_for_function("currentTask().id===1 && currentTask().lessonId===12")
+    assert not a.evaluate("state.solved['12-18']") and tasks(a) == 9
+    a.reload()
+    a.wait_for_function("!startingAccount && authSession?.role==='student'")
+    show(a).get_by_text("Отложенные задачи", exact=False).click()
+    assert tasks(a) == 9
     solve(
         18,
         "n=int(input())\na=[]\nfor i in range(n):\n    a.append(int(input()))\ndel a[1::2]\nprint(a)",
     )
+    read_numbers = (
+        "n=int(input())\na=[]\nfor i in range(n):\n    a.append(int(input()))\n"
+    )
+    read_strings = "n=int(input())\na=[]\nfor i in range(n):\n    a.append(input())\n"
+    solutions = {
+        1: "n=int(input())\nprint(list(range(1,n+1)))",
+        2: "letters='abcdefghijklmnopqrstuvwxyz'\nprint(list(letters[:int(input())]))",
+        11: "print(numbers1*2+8*numbers2+numbers3)",
+        13: read_strings + "print(a)",
+        14: "a=[]\nfor i in range(int(input())):\n    x=int(input())\n    a.append(x*x*x)\nprint(a)",
+        3: "n=int(input())\nprint(list(range(1,n+1,2)))",
+        12: "a=[]\ni=1\nfor ch in 'abcdefghijklmnopqrstuvwxyz':\n    a.append(ch*i)\n    i+=1\nprint(a)",
+        16: "n=int(input())\na=[]\nfor i in range(1,n+1):\n    if n%i==0:\n        a.append(i)\nprint(a)",
+        17: read_numbers
+        + "b=[]\nfor i in range(n-1):\n    b.append(a[i]+a[i+1])\nprint(b)",
+        19: "a=[]\nfor i in range(int(input())):\n    a.extend(input())\nprint(a)",
+        20: read_strings
+        + "k=int(input())\ns=''\nfor word in a:\n    if len(word)>=k:\n        s+=word[k-1]\nprint(s)",
+        21: "a=[]\nx=1\nfor i in range(int(input())):\n    a.append(x)\n    x*=2\nfor x in a:\n    print(x,end=' ')",
+        22: "n=int(input())\na=[]\nx=100\nwhile len(a)<n:\n    if (x//100)*(x//10%10)*(x%10)>=100:\n        a.append(x)\n    x+=1\nfor x in a:\n    print(x,end=' ')",
+        15: "print(len(numbers))\nprint(numbers[-1])\nprint(numbers[::-1])\nif 5 in numbers and 17 in numbers:\n    print('YES')\nelse:\n    print('NO')\nprint(numbers[1:-1])",
+    }
+    for task_id, solution in solutions.items():
+        assert menu_ids(a) == order_ids[: order_ids.index(task_id) + 1]
+        solve(task_id, solution)
+        a.wait_for_function(f"state.confirmedSolved['12-{task_id}']")
+    assert not lesson(b).count()
+    errors_by_task = a.evaluate(
+        """async solutions=>{
+        const failures=[];
+        for(const t of listsLesson.tasks){
+            if(!solutions[t.id])continue;
+            const source=t.starter.split('print()')[0]+'\\n'+solutions[t.id];
+            const bad={1:['n+1','n'],2:[':int','1:int'],3:['n+1','n'],11:['8*','7*'],12:['i=1','i=0'],13:['append','extend'],14:['x*x*x','x*x'],15:[' and ',' or '],16:['n+1','n'],17:['a[i+1]','a[i]'],19:['extend','append'],20:['>=','>'],21:['x=1','x=2'],22:['>=100','>100']}[t.id];
+            const r=await checkTask(t,source.replace(...bad));
+            if(r.type!=='wrong_answer')failures.push([t.id,r.type]);
+        }
+        const t=listsLesson.tasks.find(t=>t.id===11);
+        const r=await checkTask(t,'print('+t.tests[0].expected+') # + *');
+        if(r.category!=='required_operation')failures.push([11,r.category]);
+        return failures;
+    }""",
+        {str(k): v for k, v in solutions.items()},
+    )
+    assert not errors_by_task, errors_by_task
     a.click("#studentDashboardButton")
     a.wait_for_selector("#studentLessonCards .student-lesson-card")
-    assert "7 / 7" in a.inner_text("#studentLessonCards")
+    assert "12 / 12" in a.inner_text("#studentLessonCards")
     p.wait_for_selector('.teacher-lesson-card[data-lesson-id="12"]')
     p.click('.teacher-lesson-card[data-lesson-id="12"]')
     p.click("#teacherDashboardRefresh")
-    p.wait_for_function("teacherDashboardRows.length === 8")
+    p.wait_for_function("teacherDashboardRows.length === 22")
     p.click("#teacherGroupReport")
     assert "Занятие 12" in p.inner_text("#teacherReportView")
-    assert p.locator("#teacherDashboardContent .teacher-task-row").count() == 8
-    assert len(api({"dump": "Задачи"})) == 9 and not errors
+    assert p.locator("#teacherDashboardContent .teacher-task-row").count() == 22
+    assert len(api({"dump": "Задачи"})) == 23 and not errors
     a.reload()
     a.wait_for_selector("#sessionBar:visible")
-    assert tasks(a) == 8 and a.evaluate("state.ratings['12-4']===4")
+    assert tasks(a) == 22 and a.evaluate("state.ratings['12-4']===4")
     assert a.evaluate("state.confirmedSolved['12-18']")
     a.set_viewport_size({"width": 390, "height": 844})
     a.click("#mobileMenuToggle")
