@@ -49,3 +49,12 @@ body.modal-open #mobileMenuToggle {visibility:hidden}
 .teacher-comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-bottom:16px}
 .teacher-comparison section{min-width:0;background:#f2f6fb;padding:16px;border-radius:12px}
 .teacher-comparison pre{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+/* Clip rounded corners without making each lesson a sticky scroll container. */
+#lessonNav .lesson {overflow:clip}
+#lessonNav .lesson-summary {
+  position:sticky;top:-16px;z-index:1;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;font-weight:700;color:#e4f8ff;background:#293f53;box-shadow:0 0 0 3px #1f2430
+}
+#lessonNav .lesson-summary::after {content:attr(data-progress);color:#aff0dd;font-variant-numeric:tabular-nums}
+#lessonNav .lesson-summary:is(:hover,:focus-visible) {background:#35556e}
+#lessonNav :is(.task-button,.defer-task,details) {scroll-margin-top:46px}

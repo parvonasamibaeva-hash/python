@@ -768,11 +768,11 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
     <div class="auth-foot">Если ты ученик и потерял код, попроси преподавателя выдать новый. Учитель может просматривать прогресс учеников из своего кабинета.</div>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css?v=24">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css?v=25">
 <script src="teacher-progress.js?v=1"></script>
 <script src="checker.js?v=lists22"></script>
 <script src="lists-lesson.js?v=23"></script>
-<script src="course-activities.js?v=23"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
+<script src="course-activities.js?v=24"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
 function readLocalJSON(key,fallback=null){
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
   catch(error){console.warn('Не удалось прочитать локальные данные:',key,error);return fallback;}
@@ -3526,6 +3526,7 @@ function renderNav(){
       quizBtn.onclick=function(e){openQuiz(e,l.id);};
       body.appendChild(quizBtn);
     }
+    if(l.summary||lessonSummaries[l.id])body.append(lessonSummaryButton(l));
     const groups={past:[],pro:[],base:[],medium:[],hard:[],boss:[],project:[],homework:[]};
     l.tasks.forEach(t=>groups[t.level].push(t));
     const groupOrder=l.id===8?['project','past','pro','base','medium','hard','boss','homework']:l.id===10?['project']:Object.keys(groups);
@@ -3588,7 +3589,6 @@ function renderNav(){
         },'lesson-theory-link'));
       }
     }
-    if(l.summary||lessonSummaries[l.id])body.append(activityButton('Итоги занятия',()=>showLessonSummary(l),'lesson-theory-link lesson-summary'));
     wrap.appendChild(body);
     lessonNav.appendChild(wrap);
   });

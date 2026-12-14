@@ -60,6 +60,10 @@ try:
     for number in range(1, 13):
         summary = show(p, number).get_by_text("Итоги занятия", exact=True)
         assert summary.count() == 1
+        assert summary.evaluate("""button => {
+            const first = button.parentElement.querySelector('.task-button');
+            return first && (button.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        }""")
         summary.click()
         assert p.inner_text("#modalTitle") == f"Занятие {number} · Итоги занятия"
         assert len(p.inner_text("#modalBody .course-book > p")) > 100
@@ -113,6 +117,14 @@ try:
     assert p.is_enabled("#openAllTasks")
     l = show(a)
     assert tasks(a) == 0 and "только после повторения" in l.inner_text()
+    summary = l.locator(".lesson-summary")
+    assert summary.get_attribute("data-progress") == "0 / 12"
+    summary.click()
+    assert "Основа · 0 из 12" in a.inner_text("#modalBody")
+    assert "Семнадцатый элемент" not in a.inner_text("#modalBody")
+    assert a.get_by_text("Пройти повторение", exact=True).is_visible()
+    a.click("#closeTheory")
+    assert tasks(a) == 0
     l.get_by_text("Теория", exact=True).click()
     assert a.locator("#modalBody .course-book details").count() == 14
     a.click("#closeTheory")
@@ -224,11 +236,13 @@ try:
     l.locator(".lesson-summary").click()
     assert "Основа · 0 из 12" in a.inner_text("#modalBody")
     assert "В очереди — 1" in a.inner_text("#modalBody")
+    assert summary.get_attribute("data-progress") == "0 / 12"
     a.click("#closeTheory")
     edit(a, "print(999)")
     a.click("#syncLine button")
     a.wait_for_function("state.confirmedSolved['12-4']")
     assert tasks(a) == 2
+    assert summary.get_attribute("data-progress") == "1 / 12"
     payloads = [f for f in sent if f.get("type") == "task"]
     assert (
         len(payloads) == 2
@@ -365,6 +379,17 @@ try:
     assert tasks(a) == 22 and a.evaluate("state.ratings['12-4']===4")
     assert a.evaluate("state.confirmedSolved['12-18']")
     a.set_viewport_size({"width": 390, "height": 844})
+    a.click("#mobileMenuToggle")
+    show(a).locator(".task-button").last.evaluate("b=>b.scrollIntoView({block:'end'})")
+    assert summary.get_attribute("data-progress") == "12 / 12"
+    assert summary.evaluate("""button=>{
+        const rect=button.getBoundingClientRect();
+        const panel=document.querySelector('#lessonSidebar').getBoundingClientRect();
+        return rect.top>=panel.top && rect.bottom<=panel.bottom;
+    }""")
+    summary.click()
+    assert "Все обязательные задачи решены" in a.inner_text("#modalBody")
+    a.click("#closeTheory")
     a.click("#mobileMenuToggle")
     show(a).get_by_text("Повторение изученного").click()
     assert a.is_visible("#quizQuestionArea")

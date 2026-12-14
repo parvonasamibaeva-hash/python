@@ -102,13 +102,27 @@ function openCourseTask(task){
   }
 }
 
-function showLessonSummary(lesson){
-  if(!lessonIsVisibleForCurrentStudent(lesson.id))return;
-  theoryModal.dataset.lesson=lesson.id;
+function lessonProgress(lesson){
   const tasks=lesson.tasks.filter(t=>!t.hiddenFromStudent);
   const required=tasks.filter(t=>!t.optional);
   const completed=required.filter(taskCompletionConfirmed);
   const extras=tasks.filter(t=>t.optional);
+  return {tasks,required,completed,extras};
+}
+
+function lessonSummaryButton(lesson){
+  const button=activityButton('Итоги занятия',()=>showLessonSummary(lesson),'lesson-theory-link lesson-summary');
+  const {completed,required}=lessonProgress(lesson);
+  button.dataset.progress=completed.length+' / '+required.length;
+  button.title='Решено обязательных задач · '+completed.length+' из '+required.length;
+  button.setAttribute('aria-label','Итоги занятия. '+button.title);
+  return button;
+}
+
+function showLessonSummary(lesson){
+  if(!lessonIsVisibleForCurrentStudent(lesson.id))return;
+  theoryModal.dataset.lesson=lesson.id;
+  const {tasks,required,completed,extras}=lessonProgress(lesson);
   const pending=tasks.filter(t=>state.unsentResults?.[t.key]&&!taskCompletionConfirmed(t));
   const isStudent=authSession?.role==='student';
   theoryModal.classList.remove('lesson2-theory-open');
@@ -117,11 +131,11 @@ function showLessonSummary(lesson){
   block.className='course-book';
   const heading=document.createElement('header');
   const count=document.createElement('b');
-  count.textContent=isStudent?'Основа · '+completed.length+' из '+required.length:'Задач в основной части · '+required.length;
+  count.textContent='Основа · '+completed.length+' из '+required.length;
   heading.append(count);
   if(extras.length){
     const note=document.createElement('p');
-    note.textContent=(isStudent?'Дополнительно решено · '+extras.filter(taskCompletionConfirmed).length+' из ':'Дополнительных задач · ')+extras.length+'. Они не влияют на завершение занятия.';
+    note.textContent='Дополнительно решено · '+extras.filter(taskCompletionConfirmed).length+' из '+extras.length+'. Они не влияют на завершение занятия.';
     heading.append(note);
   }
   block.append(heading);
