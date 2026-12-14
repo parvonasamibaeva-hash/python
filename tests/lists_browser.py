@@ -176,7 +176,19 @@ try:
             for t in lesson(page).locator(".task-button").all_text_contents()
         ]
 
-    assert menu_ids(p) == order_ids
+    display_numbers = list(range(1, 23))
+    assert menu_ids(p) == display_numbers
+    for number in range(1, 13):
+        summary = show(p, number).get_by_text("Итоги занятия", exact=True)
+        assert summary.count() == 1
+        summary.click()
+        assert p.inner_text("#modalTitle") == f"Занятие {number} · Итоги занятия"
+        assert len(p.inner_text("#modalBody .course-book > p")) > 100
+        assert "undefined" not in p.inner_text("#modalBody")
+        p.click("#closeTheory")
+    show(a, 11).get_by_text("Итоги занятия", exact=True).click()
+    assert a.get_by_text("Пройти повторение", exact=True).is_visible()
+    a.click("#closeTheory")
     p.click("#teacherDashboardButton")
     p.wait_for_function("accessReady")
     p.select_option("#taskAccessLesson", "12")
@@ -197,7 +209,29 @@ try:
         print(widget, tasks(a), p.locator("#taskAccessMessage").inner_text()[:100])
 
     assert p.is_disabled("#taskAccessOpenButton")
-    grant("openParentLesson")
+    p.click('[data-access-mode="student"]')
+    p.select_option("#lessonAccessStudent", "a")
+    # The second form has a different pupil. The card must use its own selection.
+    p.select_option("#taskAccessStudent", "b")
+
+    def card_grant(number, label):
+        action = p.locator(f'[data-grant-lesson="{number}"]')
+        assert action.inner_text() == label
+        action.click()
+        p.wait_for_function("!accessBusy")
+        refresh(a)
+        refresh(b)
+        assert lesson(b).count() == 0
+
+    card_grant(11, "Открыть все задачи")
+    assert lesson(a, 11).locator(".task-button").count() == 22
+    assert lesson(b, 11).locator(".task-button").count() == 0
+    card_grant(11, "Вернуть обычный порядок")
+    assert lesson(a, 11).locator(".task-button").count() == 0
+    card_grant(12, "Открыть занятие ученику")
+    assert p.is_disabled("#openAllTasks")
+    p.select_option("#taskAccessStudent", "a")
+    assert p.is_enabled("#openAllTasks")
     l = show(a)
     assert tasks(a) == 0 and "только после повторения" in l.inner_text()
     l.get_by_text("Теория", exact=True).click()
@@ -282,7 +316,10 @@ try:
 
     def solve(id, tail, loss=None):
         show(a)
-        l.locator(".task-button").filter(has_text="Задача " + str(id) + ".").click()
+        display = order_ids.index(id) + 1
+        l.locator(".task-button").filter(has_text=f"Задача {display}.").click()
+        assert a.evaluate("currentTask().id") == id
+        assert a.inner_text("#taskTitle").startswith(f"Задача {display}.")
         code = (
             a.evaluate("currentTask().starter")
             .split("print()")[0]
@@ -305,6 +342,10 @@ try:
 
     verified = solve(4, "print(primes[17-1])", "task")
     assert tasks(a) == 1 and a.is_visible("#syncLine button")
+    l.locator(".lesson-summary").click()
+    assert "Основа · 0 из 12" in a.inner_text("#modalBody")
+    assert "В очереди — 1" in a.inner_text("#modalBody")
+    a.click("#closeTheory")
     edit(a, "print(999)")
     a.click("#syncLine button")
     a.wait_for_function("state.confirmedSolved['12-4']")
@@ -321,6 +362,10 @@ try:
     p.select_option("#taskAccessTask", "9")
     grant("taskAccessOpenButton")
     assert tasks(a) == 3
+    card_grant(12, "Открыть все задачи")
+    assert menu_ids(a) == display_numbers
+    card_grant(12, "Вернуть обычный порядок")
+    assert menu_ids(a) == [1, 2, 6]
     grant("openAllTasks")
     assert tasks(a) == 22 and l.locator(".solved").count() == 1
     grant("resetAllTasks")
@@ -350,6 +395,7 @@ try:
     print(a.inner_text("#modalBody"))
     a.click("#closeTheory")
     assert "7 из 12" in a.inner_text("#modalBody")
+    assert "Отложить №8" in l.locator(".defer-task").inner_text()
     drop.append("deferListTask")
     l.locator(".defer-task").click()
     a.wait_for_function(
@@ -390,7 +436,7 @@ try:
         15: "print(len(numbers))\nprint(numbers[-1])\nprint(numbers[::-1])\nif 5 in numbers and 17 in numbers:\n    print('YES')\nelse:\n    print('NO')\nprint(numbers[1:-1])",
     }
     for task_id, solution in solutions.items():
-        assert menu_ids(a) == order_ids[: order_ids.index(task_id) + 1]
+        assert menu_ids(a) == display_numbers[: order_ids.index(task_id) + 1]
         solve(task_id, solution)
         a.wait_for_function(f"state.confirmedSolved['12-{task_id}']")
     assert not lesson(b).count()
@@ -421,6 +467,18 @@ try:
     p.wait_for_function("teacherDashboardRows.length === 22")
     p.click("#teacherGroupReport")
     assert "Занятие 12" in p.inner_text("#teacherReportView")
+    assert "1. Семнадцатый элемент списка" in p.inner_text("#teacherReportView")
+    assert "22. Все сразу 1" in p.inner_text("#teacherReportView")
+    assert p.locator(
+        "#teacherDashboardContent .teacher-task-number"
+    ).all_text_contents() == [f"№ {i}" for i in display_numbers]
+    assert (
+        p.evaluate(
+            "journalRow({lesson:'Занятие 12',taskId:'18',title:'Задача 18. Удалите нечётные индексы'}).taskId"
+        )
+        == "8"
+    )
+    assert a.evaluate("state.confirmedSolved['12-4'] && state.confirmedSolved['12-1']")
     assert p.locator("#teacherDashboardContent .teacher-task-row").count() == 22
     assert len(api({"dump": "Задачи"})) == 23 and not errors
     a.reload()

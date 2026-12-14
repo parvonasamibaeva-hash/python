@@ -331,6 +331,7 @@
       accessDefault: false,
       subtitle: 'Строки: работа с текстом и обработка строк',
       tasks: lesson11Tasks,
+      needsReview: () => !getProgress().quizDone,
       theory: [
         ['Строка', 'Строка — текст в одинарных или двойных кавычках. Пустая строка записывается как пустые кавычки. input() возвращает строку.'],
         ['Длина и операции', 'len() определяет длину строки. Оператор + объединяет строки, * повторяет строку, in проверяет наличие подстроки.'],
@@ -806,8 +807,8 @@
     const body = item.querySelector('.lesson-body');
     if (!body) return;
     // Keep the shared task list and its visibility checks.
-    body.querySelectorAll('.lesson-theory-link').forEach(node=>node.remove());
-    const firstItem=body.querySelector('.level-title,.task-locked-note');
+    body.querySelectorAll('.lesson-theory-link:not(.lesson-summary)').forEach(node=>node.remove());
+    const firstItem=body.querySelector('.level-title,.task-locked-note,.lesson-summary');
 
     const theoryNavButton = document.createElement('button');
     theoryNavButton.type = 'button';

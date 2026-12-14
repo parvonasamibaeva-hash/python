@@ -79,22 +79,70 @@ async function deferListTask(task,button){
   }
 }
 
+const lessonSummaries={
+  1:'Ты учился читать данные через input(), сохранять их в переменных и выводить результат через print(). Вспомни, как напечатать приветствие с именем. Дальше разберёмся, почему Python по-разному складывает числа и текст.',
+  2:'Теперь ты можешь превратить текст в число и выделить нужную цифру. Например, у числа 47 выражение 47 // 10 даёт 4, а 47 % 10 даёт 7. Дальше научим программу выбирать действие по условию.',
+  3:'С помощью if и else программа выбирает одну из двух веток. Проверяя, какое число больше, вспомни и о равных числах. Дальше будем соединять несколько проверок в одном условии.',
+  4:'Ты учился переводить правила из условия задачи в сравнения. Чтобы проверить границу диапазона, попробуй значение на самой границе и по одному с каждой стороны. Дальше разберём несколько вариантов ответа с elif.',
+  5:'В цепочке if, elif и else срабатывает первая подходящая ветка. Вложенное условие позволяет уточнить выбор внутри неё. Дальше будем повторять действия, пока условие остаётся верным.',
+  6:'В цикле while важны начальное значение, условие и то, что меняется на каждом шаге. Вспомни, как остановить обратный отсчёт на нуле. Дальше используем цикл, чтобы разбирать число по цифрам.',
+  7:'На каждом шаге можно взять последнюю цифру через % 10 и отбросить её через // 10. Счётчик хранит количество подходящих цифр, накопитель может хранить их сумму. Дальше применим циклы в игре.',
+  8:'В игре «Угадай число» программа сравнивает ответ с загаданным числом и даёт подсказку. Вспомни, когда заканчивается раунд и как меняется число попыток. Дальше познакомимся с циклом for.',
+  9:'Цикл for перебирает значения по очереди. У range() можно задать начало, конец и шаг. Правая граница в последовательность не входит. Дальше используем цикл, чтобы провести несколько раундов турнира.',
+  10:'Ты учился определять исход раунда и вести счёт турнира. Вспомни, почему счётчики побед и поражений создаются до цикла. Дальше будем работать со строками и перебирать символы.',
+  11:'У строки есть длина, а у каждого символа есть индекс. Первый символ имеет индекс 0, последний можно получить по индексу −1. Вспомни, как найти цифры в тексте. Дальше познакомимся со списками, в которых элементы можно заменять.'
+};
+
+function openCourseTask(task){
+  if(task.moduleSection&&typeof window.openLesson10Section==='function'){
+    window.openLesson10Section(task.moduleSection,task.key);
+  }else{
+    window.closeTournament?.();
+    selectTask(task.key);
+  }
+}
+
 function showLessonSummary(lesson){
-  theoryModal.dataset.lesson=lesson.id;
   if(!lessonIsVisibleForCurrentStudent(lesson.id))return;
-  const required=lesson.tasks.filter(t=>!t.optional);
+  theoryModal.dataset.lesson=lesson.id;
+  const tasks=lesson.tasks.filter(t=>!t.hiddenFromStudent);
+  const required=tasks.filter(t=>!t.optional);
   const completed=required.filter(taskCompletionConfirmed);
-  const extras=lesson.tasks.filter(t=>t.optional&&taskCompletionConfirmed(t));
+  const extras=tasks.filter(t=>t.optional);
+  const pending=tasks.filter(t=>state.unsentResults?.[t.key]&&!taskCompletionConfirmed(t));
+  const isStudent=authSession?.role==='student';
   theoryModal.classList.remove('lesson2-theory-open');
   modalTitle.textContent=lesson.title+' · Итоги занятия';
   const block=document.createElement('div');
   block.className='course-book';
-  block.innerHTML='<header><b>Основа · '+completed.length+' из '+required.length+'</b><p>Дополнительных задач решено — '+extras.length+'. Они не влияют на завершение занятия.</p></header>'+
-    '<p>'+escapeHtml(lesson.summary)+'</p>';
-  const next=lesson.tasks.find(t=>!taskCompletionConfirmed(t)&&!taskIsDeferred(t)&&taskIsAvailable(t));
-  if(next)block.append(activityButton('Продолжить работу',()=>{closeModal(theoryModal);selectTask(next.key);}));
-  else if(authSession?.role==='student'&&!reviewComplete(lesson))block.append(activityButton('Пройти повторение',()=>{closeModal(theoryModal);openQuiz(null,lesson.id);}));
-  else if(completed.length===required.length)block.append('Все обязательные задачи решены.');
+  const heading=document.createElement('header');
+  const count=document.createElement('b');
+  count.textContent=isStudent?'Основа · '+completed.length+' из '+required.length:'Задач в основной части · '+required.length;
+  heading.append(count);
+  if(extras.length){
+    const note=document.createElement('p');
+    note.textContent=(isStudent?'Дополнительно решено · '+extras.filter(taskCompletionConfirmed).length+' из ':'Дополнительных задач · ')+extras.length+'. Они не влияют на завершение занятия.';
+    heading.append(note);
+  }
+  block.append(heading);
+  const text=document.createElement('p');
+  text.textContent=lesson.summary||lessonSummaries[lesson.id];
+  block.append(text);
+  if(isStudent){
+    const next=tasks.find(t=>!taskCompletionConfirmed(t)&&!taskIsDeferred(t)&&taskIsAvailable(t));
+    const action=(label,fn)=>block.append(activityButton(label,()=>{closeModal(theoryModal);fn();}));
+    if(pending.length)block.append('Сервер пока не подтвердил сохранение. В очереди — '+pending.length+'. ');
+    if(completed.length===required.length)block.append('Все обязательные задачи решены. ');
+    if(next){
+      const label=state.unsentResults?.[next.key]?'К отправке решения':next.optional?'К дополнительной задаче':'Продолжить работу';
+      action(label,()=>openCourseTask(next));
+    }else if(!reviewComplete(lesson)||lesson.needsReview?.()){
+      action('Пройти повторение',()=>openQuiz(null,lesson.id));
+    }else{
+      const later=tasks.find(t=>taskIsDeferred(t)&&taskIsAvailable(t));
+      if(later)action('К отложенной задаче',()=>openCourseTask(later));
+    }
+  }
   modalBody.replaceChildren(block);
   openModal(theoryModal);
   theoryModal.querySelector('.modal-card').scrollTop=0;

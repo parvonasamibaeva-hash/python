@@ -765,10 +765,10 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
     <div class="auth-foot">Если ты ученик и потерял код, попроси преподавателя выдать новый. Учитель может просматривать прогресс учеников из своего кабинета.</div>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css?v=23">
 <script src="checker.js?v=lists22"></script>
-<script src="lists-lesson.js?v=22"></script>
-<script src="course-activities.js?v=22"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
+<script src="lists-lesson.js?v=23"></script>
+<script src="course-activities.js?v=23"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
 function readLocalJSON(key,fallback=null){
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
   catch(error){console.warn('Не удалось прочитать локальные данные:',key,error);return fallback;}
@@ -933,6 +933,32 @@ function renderLessonAccessControls(){
     return '<article class="access-lesson '+(published&&value?'access-open':'access-closed')+'"><div class="access-card-top"><span class="access-number">'+String(id).padStart(2,'0')+'</span><span class="access-status">'+(!published?'Не опубликовано':value?'Доступ открыт':'Доступ закрыт')+'</span></div><h4>'+escapeHtml(lesson.title||('Занятие '+id))+'</h4><p class="access-topic">'+escapeHtml(lesson.subtitle||lesson.title||'')+'</p><div class="access-choice" role="group" aria-label="Доступ к занятию '+id+'">'+choices+'</div><div class="access-source">'+source+(overrides?' · Личных исключений: '+overrides:'')+(lesson.status!=='published'?' · Не опубликовано ученикам':'')+'</div>'+(!student?'<div class="access-bulk"><button type="button" data-access-value="true" data-all="true" data-lesson="'+id+'" '+(accessBusy||!accessReady||!published?'disabled':'')+'>Открыть всем</button><button type="button" data-access-value="false" data-all="true" data-lesson="'+id+'" '+(accessBusy||!accessReady||!published?'disabled':'')+'>Закрыть всем</button></div>':'')+'</article>';
   }).join('');
   document.getElementById('accessSummary').textContent=opened+' из '+realLessons.length+' открыто';
+  if(student){
+    rows.querySelectorAll('.access-lesson').forEach(card=>{
+      const lessonId=Number(card.querySelector('[data-lesson]').dataset.lesson);
+      if(getLesson(lessonId)?.status!=='published')return;
+      const selection=taskGrantSelection({student,lessonId});
+      const {all,lessonOpen}=selection;
+      const hasIndividual=getLesson(lessonId).tasks.some(t=>taskAccessState['student:'+student.id+':'+lessonId+':'+t.id]?.open===true);
+      const panel=document.createElement('div');
+      panel.className='student-task-access';
+      const status=document.createElement('div');
+      status.setAttribute('role','status');
+      status.textContent=!lessonOpen?'Сначала открой занятие этому ученику.':
+        accessVersion<4?'Для доступа ко всем задачам обнови Code.gs в Apps Script.':
+        all?'Все задачи открыты':hasIndividual?'Обычный порядок с отдельными разрешениями':'Задачи открываются по порядку';
+      const label=!lessonOpen?'Открыть занятие ученику':all?'Вернуть обычный порядок':'Открыть все задачи';
+      const action=activityButton(label,()=>{
+        if(lessonOpen)saveTaskAccess(all?null:true,'all',selection);
+        else saveTaskAccess(true,'lesson',selection);
+      },'task-grant-button');
+      action.dataset.grantLesson=lessonId;
+      action.disabled=accessBusy||!accessReady||(lessonOpen&&accessVersion<4);
+      action.setAttribute('aria-label',label+' · '+student.name+' · занятие '+lessonId);
+      panel.append(status,action);
+      card.append(panel);
+    });
+  }
   rows.querySelectorAll('[data-access-value]').forEach(button=>button.onclick=()=>saveAccessSetting(Number(button.dataset.lesson),button.dataset.accessValue,button.dataset.all==='true'));
 }
 async function saveAccessSetting(lessonId,value,applyToAll){
@@ -972,8 +998,8 @@ function populateTaskAccessLessons(){if(!taskAccessLesson)return;const previous=
 function populateTaskAccessTasks(){if(!taskAccessTask||!taskAccessLesson)return;const lesson=lessons.find(l=>Number(l.id)===Number(taskAccessLesson.value))||lessons.find(l=>Array.isArray(l.tasks)&&l.tasks.length);if(!lesson)return;const previous=taskAccessTask.value;taskAccessTask.innerHTML=lesson.tasks.filter(t=>!t.hiddenFromStudent).map(t=>`<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('');if(previous&&Array.from(taskAccessTask.options).some(o=>o.value===previous))taskAccessTask.value=previous;renderTaskAccessStatus();}
 function selectedTaskAccess(){const lessonId=Number(taskAccessLesson&&taskAccessLesson.value),taskId=Number(taskAccessTask&&taskAccessTask.value);return {lessonId,taskId,key:'student:'+String(taskAccessStudent&&taskAccessStudent.value||'')+':'+lessonId+':'+taskId};}
 const openAllTasks=document.getElementById('openAllTasks'),resetAllTasks=document.getElementById('resetAllTasks'),openParentLesson=document.getElementById('openParentLesson');
-function taskGrantSelection(){
-  const selected=selectedTaskAccess(),student=accessStudents.find(s=>s.id===taskAccessStudent.value);
+function taskGrantSelection(card){
+  const selected=card||selectedTaskAccess(),student=card?.student||accessStudents.find(s=>s.id===taskAccessStudent.value);
   const group=student?.group||'individual';
   const allKey='student:'+student?.id+':'+selected.lessonId+':*';
   return {...selected,student,group,allKey,lessonOpen:!!student&&effectiveLessonAccess(selected.lessonId,student.id,group),
@@ -997,16 +1023,16 @@ function renderTaskAccessStatus(message='',error=false){
   taskAccessMessage.className='lesson-access-message'+(error?' access-error':'');
   taskAccessMessage.textContent=message||info;
 }
-async function saveTaskAccess(open,scope='single'){
+async function saveTaskAccess(open,scope='single',card=null){
   const session=authSession;
   if(session?.role!=='teacher'||accessBusy||!accessReady)return;
-  const {student,lessonId,taskId,key,allKey,lessonOpen,group}=taskGrantSelection();
+  const {student,lessonId,taskId,key,allKey,lessonOpen,group}=taskGrantSelection(card);
   if(!student||!lessonId||(scope==='all'&&accessVersion<4))return;
   if(open&&scope!=='lesson'&&!lessonOpen){renderTaskAccessStatus();return;}
-  const target=student.name+' · занятие '+lessonId;
+  const target=student.name+' ('+student.login+') · занятие '+lessonId;
   const note=scope==='lesson'?'Открыть занятие только этому ученику?':open?'Открыть все задачи этого занятия?':'Вернуть обычный порядок? Ранее выданные отдельные разрешения сохранятся.';
   if(scope!=='single'&&!confirm(target+'\n'+note))return;
-  const payload={token:session.token,studentId:student.id,lessonId,open,comment:taskAccessComment.value.trim()};
+  const payload={token:session.token,studentId:student.id,lessonId,open,comment:card?'':taskAccessComment.value.trim()};
   const request=scope==='lesson'?{...payload,action:'setLessonAccess',group,applyToAll:false}:
     scope==='all'?{...payload,action:'setLessonTaskAccess'}:{...payload,action:'setTaskAccess',taskId};
   let message='',error=false;
@@ -1024,12 +1050,23 @@ async function saveTaskAccess(open,scope='single'){
       taskAccessState=r.taskAccess;
       message=scope==='all'?(open?'Открыты все задачи.':'Восстановлен обычный порядок. Отдельные разрешения сохранены.'):
         (open?'Задача открыта. Автоматическая проверка и отметка решения не изменены.':'Отдельное разрешение снято.');
-      taskAccessComment.value='';
+      if(!card)taskAccessComment.value='';
     }
   }catch(e){message=e.message;error=true;}
   finally{
     accessBusy=false;
-    if(authSession===session){renderLessonAccessControls();renderTaskAccessStatus(target+'. '+message,error);}
+    if(authSession===session){
+      renderLessonAccessControls();
+      if(card){
+        const action=document.querySelector('[data-grant-lesson="'+lessonId+'"]');
+        if(action&&(!accessReady||accessVersion>=4||error)){
+          const status=action.previousElementSibling;
+          status.textContent=message;
+          status.classList.toggle('access-error',error);
+          action.focus({preventScroll:true});
+        }
+      }else renderTaskAccessStatus(target+'. '+message,error);
+    }
   }
 }
 taskAccessStudent.onchange=taskAccessTask.onchange=()=>renderTaskAccessStatus();
@@ -3507,13 +3544,13 @@ function renderNav(){
         b.className='task-button '+(t.key===state.currentKey?'active ':'')+(taskCompletionConfirmed(t)?'solved':'');
         if(t.moduleSection)b.dataset.moduleSection=t.moduleSection;
         b.innerHTML=`<span class="task-stars">${t.stars||''}</span><span>${escapeHtml(t.title)}</span><span class="task-manual-open" title="Открыто преподавателем">${taskManuallyOpened(t)?'🔓':''}</span><span class="task-check">${taskCompletionConfirmed(t)?'✓':''}</span>`;
-        b.onclick=()=>t.moduleSection&&typeof window.openLesson10Section==='function'?window.openLesson10Section(t.moduleSection,t.key):selectTask(t.key);
+        b.onclick=()=>openCourseTask(t);
         if(inDeferredMenu(t)){
           deferred.append(b);
           if(t.key===state.currentKey)deferred.open=true;
         }else body.appendChild(b);
         if(t===activeStep&&t.optional&&!state.unsentResults?.[t.key]&&l.tasks.some(other=>!taskIsAvailable(other))){
-          body.append(activityButton('Отложить №'+t.id+' и продолжить →',e=>deferListTask(t,e.currentTarget),'lesson-theory-link defer-task'));
+          body.append(activityButton('Отложить №'+(t.displayNumber||t.id)+' и продолжить →',e=>deferListTask(t,e.currentTarget),'lesson-theory-link defer-task'));
         }
       });
     });
@@ -3540,7 +3577,7 @@ function renderNav(){
         },'lesson-theory-link'));
       }
     }
-    if(l.summary)body.append(activityButton('Итоги занятия',()=>showLessonSummary(l),'lesson-theory-link'));
+    if(l.summary||lessonSummaries[l.id])body.append(activityButton('Итоги занятия',()=>showLessonSummary(l),'lesson-theory-link lesson-summary'));
     wrap.appendChild(body);
     lessonNav.appendChild(wrap);
   });
@@ -3838,6 +3875,17 @@ function closeTeacherDashboard(){
   showTeacherDashboardStatus('');
 }
 
+// The teacher journal, filters and exports use visible numbers. Never send
+// these presentation rows back as task IDs when saving progress or grants.
+function journalTaskNumber(lesson,id){
+  if(lesson!=='Занятие 12')return id;
+  return getLesson(12)?.tasks.find(t=>String(t.id)===String(id))?.displayNumber||id;
+}
+function journalRow(row){
+  if(row.lesson!=='Занятие 12')return row;
+  const task=getLesson(12)?.tasks.find(t=>String(t.id)===row.taskId);
+  return task?{...row,taskId:String(task.displayNumber),title:task.title.replace(/^Задача\s*\d+\.\s*/,'')}:row;
+}
 function teacherDashboardTaskList(lessonId){
   const lesson=getLesson(Number(lessonId));
   return lesson && Array.isArray(lesson.tasks) ? lesson.tasks : [];
@@ -3976,14 +4024,14 @@ function buildTeacherDashboard(rows,lessonId=5){
   const students=[...new Set(unique.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'ru'));
 
   const taskStats=lessonTasks.map(task=>{
-    const solvedBy=new Set(solvedRows.filter(r=>r.taskId===String(task.id)).map(r=>r.name));
-    const failed=solvedRows.filter(r=>r.taskId===String(task.id)).map(r=>r.failed).filter(Number.isFinite);
-    const ratings=solvedRows.filter(r=>r.taskId===String(task.id)).map(r=>r.rating).filter(x=>x>0);
+    const solvedBy=new Set(solvedRows.filter(r=>r.taskId===String(task.displayNumber||task.id)).map(r=>r.name));
+    const failed=solvedRows.filter(r=>r.taskId===String(task.displayNumber||task.id)).map(r=>r.failed).filter(Number.isFinite);
+    const ratings=solvedRows.filter(r=>r.taskId===String(task.displayNumber||task.id)).map(r=>r.rating).filter(x=>x>0);
     return {
       task,
       count:solvedBy.size,
       total:students.length,
-      active:new Set(unique.filter(r=>r.taskId===String(task.id)).map(r=>r.accountId||r.name)).size,
+      active:new Set(unique.filter(r=>r.taskId===String(task.displayNumber||task.id)).map(r=>r.accountId||r.name)).size,
       avgFailed:failed.length?failed.reduce((a,b)=>a+b,0)/failed.length:0,
       avgRating:ratings.length?ratings.reduce((a,b)=>a+b,0)/ratings.length:0
     };
@@ -4002,7 +4050,7 @@ function buildTeacherDashboard(rows,lessonId=5){
 
   const repeatedTaskCount=taskStats.filter(x=>x.task.teacherRepeat).length;
   const taskRows=taskStats.map(x=>`<div class="teacher-task-row">
-      <div class="teacher-task-number">№ ${x.task.id}</div>
+      <div class="teacher-task-number">№ ${x.task.displayNumber||x.task.id}</div>
       <div class="teacher-task-name">${escapeHtml(x.task.title.replace(/^Задача\s*\d+\.\s*/,'')||x.task.title)}${x.task.teacherRepeat?'<span class="teacher-repeat-badge" title="Тематический повтор">↺ повтор темы</span><div class="teacher-task-repeat">'+escapeHtml(x.task.teacherRepeat)+'</div>':''}</div>
       <div class="teacher-task-count">подтверждено ${x.count} · с активностью ${x.active}</div>
     </div>`).join('');
@@ -4013,7 +4061,7 @@ function buildTeacherDashboard(rows,lessonId=5){
   </tr>`).join(''):'<tr><td colspan="5">Нет записей по выбранным фильтрам.</td></tr>';
 
   const hardestHtml=hardest.length?hardest.map(x=>`<div class="teacher-hardest-item">
-    <div class="teacher-hardest-title">№ ${x.task.id}. ${escapeHtml(x.task.title.replace(/^Задача\s*\d+\.\s*/,'')||x.task.title)}</div>
+    <div class="teacher-hardest-title">№ ${x.task.displayNumber||x.task.id}. ${escapeHtml(x.task.title.replace(/^Задача\s*\d+\.\s*/,'')||x.task.title)}</div>
     <div class="teacher-hardest-meta">Подтверждено: ${x.count} из ${x.active} с активностью. Среднее число неудачных проверок: ${x.avgFailed.toFixed(1).replace('.',',')}.</div>
   </div>`).join(''):'<div class="teacher-dashboard-empty">Пока недостаточно данных, чтобы определить самые трудные задачи.</div>';
 
@@ -4075,7 +4123,7 @@ async function loadManualReviews(){
       const task=allTasks.find(item=>item.key===taskKey);
       const condition=task?String(task.problem||task.short||'Условие не заполнено.')+(task.criteria?'\n\nКритерии готовности:\n'+String(task.criteria):''):'Условие не найдено в текущем каталоге занятий.';
       const criteria=task?String(task.reviewCriteria||(task.checker?'Автоматическая/ручная проверка ('+String(task.checker)+')':(Array.isArray(task.tests)&&task.tests.length?'Автоматические тесты: '+task.tests.length:'Для задачи не настроены автоматические тесты; требуется ручная проверка.'))):'Критерии не найдены в текущем каталоге.';
-      return `<article class="teacher-manual-review-item" data-review-card="${escapeHtml(reviewId)}"><h4>${escapeHtml(r['Имя ученика']||'Ученик')} — ${escapeHtml(r['Название задачи']||'Задача '+(r['№ задачи']||''))}</h4><div class="teacher-manual-review-meta">${escapeHtml(r['Занятие']||'')} · задача ${escapeHtml(r['№ задачи']||'')} · отправлено ${escapeHtml(String(r['Дата']||'').replace('T',' ').slice(0,19))}</div><div class="teacher-manual-review-meta teacher-manual-review-condition"><strong>Условие:</strong> ${escapeHtml(condition)}</div><div class="teacher-manual-review-meta"><strong>Критерии проверки:</strong> ${escapeHtml(criteria)}</div><details><summary>Посмотреть решение ученика</summary><pre class="teacher-manual-review-code">${escapeHtml(code)}</pre>${r['Объяснение ученика']?`<p>${escapeHtml(r['Объяснение ученика'])}</p>`:''}</details><textarea class="teacher-manual-review-comment" data-review-comment="${escapeHtml(reviewId)}" maxlength="1000" placeholder="Комментарий ученику (обязателен, если нужно исправить)">${escapeHtml(r['Комментарий преподавателя']||'')}</textarea><div class="teacher-manual-review-actions"><button type="button" data-review-id="${escapeHtml(reviewId)}" data-review-status="Принято">Принять решение</button><button type="button" data-review-id="${escapeHtml(reviewId)}" data-review-status="Нужно исправить">Попросить исправить</button></div></article>`;
+      return `<article class="teacher-manual-review-item" data-review-card="${escapeHtml(reviewId)}"><h4>${escapeHtml(r['Имя ученика']||'Ученик')} — ${escapeHtml(task?.title||r['Название задачи']||'Задача '+(r['№ задачи']||''))}</h4><div class="teacher-manual-review-meta">${escapeHtml(r['Занятие']||'')} · задача ${escapeHtml(task?.displayNumber||r['№ задачи']||'')} · отправлено ${escapeHtml(String(r['Дата']||'').replace('T',' ').slice(0,19))}</div><div class="teacher-manual-review-meta teacher-manual-review-condition"><strong>Условие:</strong> ${escapeHtml(condition)}</div><div class="teacher-manual-review-meta"><strong>Критерии проверки:</strong> ${escapeHtml(criteria)}</div><details><summary>Посмотреть решение ученика</summary><pre class="teacher-manual-review-code">${escapeHtml(code)}</pre>${r['Объяснение ученика']?`<p>${escapeHtml(r['Объяснение ученика'])}</p>`:''}</details><textarea class="teacher-manual-review-comment" data-review-comment="${escapeHtml(reviewId)}" maxlength="1000" placeholder="Комментарий ученику (обязателен, если нужно исправить)">${escapeHtml(r['Комментарий преподавателя']||'')}</textarea><div class="teacher-manual-review-actions"><button type="button" data-review-id="${escapeHtml(reviewId)}" data-review-status="Принято">Принять решение</button><button type="button" data-review-id="${escapeHtml(reviewId)}" data-review-status="Нужно исправить">Попросить исправить</button></div></article>`;
     }).join('');
     teacherManualReviewList.querySelectorAll('[data-review-status]').forEach(button=>button.onclick=()=>{
       const id=button.dataset.reviewId,status=button.dataset.reviewStatus;
@@ -4104,7 +4152,7 @@ async function loadTeacherDashboard(){
   try{
     const data=await authRequest({action:'getTeacherTasks',token:authSession&&authSession.token});
     if(!data.success)throw new Error(data.error||'Не удалось получить данные.');
-    teacherDashboardRows=(Array.isArray(data.tasks)?data.tasks:[]).map(normalizeTeacherRow).map(canonicalizeLesson3Row);
+    teacherDashboardRows=(Array.isArray(data.tasks)?data.tasks:[]).map(normalizeTeacherRow).map(canonicalizeLesson3Row).map(journalRow);
     setupTeacherFilters(teacherDashboardRows);
     buildTeacherOverview(teacherDashboardRows);
     await loadManualReviews();
@@ -4146,7 +4194,7 @@ document.getElementById('teacherStuckButton').onclick=async()=>{
     showTeacherDashboardStatus('Загружаем…');
     const r=await authRequest({action:'getStuckStudents',token:authSession&&authSession.token,minFailed:5,idleDays:3});
     if(!r.success)throw new Error(r.error||'Не удалось получить список. Обнови Apps Script и опубликуй новую версию.');
-    teacherDashboardStatus.innerHTML=r.stuck.length?'<strong>Кто застрял</strong> (5+ неудачных проверок или 3+ дня без изменений):<br>'+r.stuck.map(s=>escapeHtml(s.name)+' — '+escapeHtml(s.lesson)+', задача '+escapeHtml(s.taskId)+': неудач '+s.failed+', без изменений '+s.idleDays+' дн.').join('<br>'):'Сейчас никто не застрял.';
+    teacherDashboardStatus.innerHTML=r.stuck.length?'<strong>Кто застрял</strong> (5+ неудачных проверок или 3+ дня без изменений):<br>'+r.stuck.map(s=>escapeHtml(s.name)+' — '+escapeHtml(s.lesson)+', задача '+escapeHtml(journalTaskNumber(s.lesson,s.taskId))+': неудач '+s.failed+', без изменений '+s.idleDays+' дн.').join('<br>'):'Сейчас никто не застрял.';
   }catch(e){showTeacherDashboardStatus(String(e.message||e))}
 };
 
@@ -4166,7 +4214,7 @@ function updateStats(){
   }
   const max=Math.max(...ratedSolved.map(t=>Number(state.ratings[t.key])));
   const hardest=ratedSolved.filter(t=>Number(state.ratings[t.key])===max);
-  hardestTask.textContent=hardest.length===1?`Самая сложная задача: ${hardest[0].title}`:`Самые сложные задачи: ${hardest.map(t=>t.id).join(', ')}`;
+  hardestTask.textContent=hardest.length===1?`Самая сложная задача: ${hardest[0].title}`:`Самые сложные задачи: ${hardest.map(t=>t.displayNumber||t.id).join(', ')}`;
   const byLesson={};
   hardest.forEach(t=>{if(!byLesson[t.lessonId])byLesson[t.lessonId]=[];byLesson[t.lessonId].push(t)});
   hardestList.innerHTML=Object.entries(byLesson).map(([lessonId,tasks])=>{
@@ -5857,5 +5905,5 @@ document.addEventListener('click',function(e){
 })();
 </script>
 
-  <script src="strings-lesson.js?v=20261214"></script>
+  <script src="strings-lesson.js?v=20261214b"></script>
 </body></html>

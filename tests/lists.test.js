@@ -34,6 +34,23 @@ test('one catalog entry, stable workbook IDs and no bonus in the required total'
   for(const q of lesson.questions)if(q.options)assert.equal(q.options.length,q.comments.length);
 });
 
+test('display numbers follow the route while journal rows keep the original lookup keys',()=>{
+  const ui=vm.createContext({getLesson:()=>lesson});
+  vm.runInContext(html.slice(html.indexOf('function journalTaskNumber('),html.indexOf('function teacherDashboardTaskList(')),ui);
+  lesson.tasks.forEach((t,index)=>{
+    const number=index+1;
+    assert.equal(t.displayNumber,number);
+    assert.ok(t.title.startsWith('Задача '+number+'. '));
+    const saved={lesson:'Занятие 12',taskId:String(t.id),title:'Старое название'};
+    const shown=ui.journalRow(saved);
+    assert.equal(saved.taskId,String(ids[index]));
+    assert.equal(shown.taskId,String(number));
+    assert.equal(ui.journalTaskNumber(saved.lesson,saved.taskId),number);
+    assert.equal('Задача '+number+'. '+shown.title,t.title);
+    assert.equal(ui.journalTaskNumber('Занятие 11',t.id),t.id);
+  });
+});
+
 test('server review is per account, complete, resumable, and has no pass mark',()=>{
   const {ctx,call,access,submit,sheets}=setup();
   assert.throws(()=>ctx.saveQuiz_(review),/не открыл/);
