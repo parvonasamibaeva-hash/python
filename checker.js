@@ -67,5 +67,108 @@
     }
     return baseResult('success', 'all_tests_passed', tests.length, passedTests);
   }
-  root.PythonTaskChecker = { VERSION, errorCategory, normalizeOutput, normalizeComparableOutput, run };
+  // Parse the pupil's actual Python. Strings, examples in comments and list literals
+  // are not evidence of indexing, slicing or deletion.
+  function listPlan(sk, code, task) {
+    const parse = sk.parse('<stdin>', code);
+    const tree = sk.astFromParse(parse.cst, '<stdin>', parse.flags);
+    const kinds = new Set();
+    let literal;
+    function visit(node) {
+      if (!node || !node._astname) return;
+      kinds.add(node._astname);
+      if(node._astname==='Index' && node.value?.func?.id?.v==='slice')kinds.add('Slice');
+      if (node._astname === 'List' && task.original &&
+          node.elts.length === task.original.length &&
+          node.elts.every((e, i) => (e.n || e.s)?.v === task.original[i])) literal ||= node;
+      for (const value of Object.values(node)) {
+        if (Array.isArray(value)) value.forEach(visit);
+        else if (value?._astname) visit(value);
+      }
+    }
+    visit(tree);
+    return {kinds, literal};
+  }
+
+  function listVariants(task) {
+    // Preserve the supplied lengths, order of primes and the positions of both
+    // colours to replace. Both positive and negative indices remain valid.
+    switch (task.id) {
+      case 4: case 5: case 6:
+        return [[73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173],
+          [13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]];
+      case 7: return [[2.5,-8,3,7.25,4,0,-8],[-1,-3,-5,-9,-10,-2,-7]];
+      case 8: return [[0,2,4,6,8,10,12,14,16,20],[-6,-4,-2,0,2,4,6,8,10,12]];
+      case 9: return [['Rose','Gold','Lime','Green','Sky','Navy','Violet'],
+        ['Red','Blue','Yellow','Green','Red','Orange','Violet']];
+      case 10: return [['A','B','C','D','E','F','G','H','I','J'],task.original.slice().reverse()];
+      default: return [];
+    }
+  }
+
+  function listExpected(id, a) {
+    switch (id) {
+      case 4: return a[16];
+      case 5: return a[a.length-1];
+      case 6: return a.slice(0,6);
+      case 7: return Math.min(...a) + Math.max(...a);
+      case 8: return a.reduce((x,y)=>x+y,0)/a.length;
+      case 9: return a.map(x=>x==='Green'?'Зеленый':x==='Violet'?'Фиолетовый':x);
+      case 10: return a.slice().reverse();
+    }
+  }
+
+  function sameListOutput(output, expected) {
+    const s = String(output).trim();
+    if (typeof expected === 'number') {
+      return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && Math.abs(Number(s)-expected)<1e-9;
+    }
+    // Fixtures contain only simple words or integers, with no embedded quotes.
+    try {
+      const got=JSON.parse(s.replace(/'/g,'"'));
+      return Array.isArray(got) && got.length===expected.length && got.every((x,i)=>x===expected[i]);
+    } catch { return false; }
+  }
+
+  async function checkLists(task, code, runTest, sk) {
+    const variants=listVariants(task), totalTests=task.tests.length+variants.length;
+    const failure=(category,feedback,passedTests=0)=>({type:'wrong_answer',category,feedback,totalTests,passedTests});
+    let passedTests=0;
+    for (const test of task.tests) {
+      const result=await runTest(code,test.input);
+      if (!result.ok) return {type:'execution_error',category:errorCategory(result.error),error:result.error,totalTests,passedTests};
+      const expected=task.original?listExpected(task.id,task.original):JSON.parse(test.expected);
+      if (!sameListOutput(result.output,expected)) return {...failure('wrong_output','',passedTests),expected:test.expected,actual:result.output};
+      passedTests++;
+    }
+    let plan;
+    try { plan=listPlan(sk,code,task); }
+    catch { return {type:'manual_review',category:'list_syntax'}; }
+    if (task.operation && !plan.kinds.has(task.operation)) {
+      return failure('required_operation',{Index:'Получи элемент по индексу в квадратных скобках.',Slice:'Используй срез с двоеточием.',Delete:'Для удаления используй оператор del.'}[task.operation]);
+    }
+    if (variants.length) {
+      if (!plan.literal) {
+        if (plan.kinds.has('BinOp') || plan.kinds.has('For') || plan.kinds.has('While') || plan.kinds.has('Subscript'))
+          return {type:'manual_review',category:'alternative_list_source'};
+        return failure('missing_list','Верни исходный список из условия и получи ответ из его элементов.');
+      }
+      const {lineno,col_offset}=plan.literal;
+      const lines=code.split('\n');
+      const start=lines.slice(0,lineno-1).reduce((n,line)=>n+line.length+1,0)+col_offset;
+      // The matched AST literal consists solely of simple scalar constants.
+      const end=code.slice(start).replace(/#[^\n]*/g,m=>' '.repeat(m.length)).indexOf(']');
+      if(code[start]!=='['||end<0)return {type:'manual_review',category:'alternative_list_source'};
+      for(const values of variants){
+        const source=code.slice(0,start)+JSON.stringify(values)+code.slice(start+end+1);
+        const result=await runTest(source,[]);
+        if (!result.ok || !sameListOutput(result.output,listExpected(task.id,values)))
+          return failure('list_values','На примере ответ верный. При замене значений в списке результат отличается. Проверь, что программа получает ответ из списка.',passedTests);
+        passedTests++;
+      }
+    }
+    return {type:'success',category:'all_tests_passed',totalTests,passedTests};
+  }
+
+  root.PythonTaskChecker = { VERSION, checkLists, errorCategory, normalizeOutput, normalizeComparableOutput, run };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -8,33 +8,7 @@ function between(s,start,end){
   assert.ok(i>=0&&j>i,start);
   return s.slice(i,j);
 }
-const student={role:'student',accountId:'a',token:'a',group:'individual',name:'A'};
-function server(){
-  const sheets={};
-  function sheet(name,rows=[[]]){
-    return sheets[name]={rows,getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),
-      getLastRow:()=>rows.length,getLastColumn:()=>rows[0].length,
-      getRange:(row,col,n,width)=>({
-        getValues:()=>[Array.from({length:width},(_,i)=>rows[row-1][col-1+i]??'')],
-        setValues:([values])=>{rows[row-1].splice(col-1,values.length,...values)}
-      }),appendRow:r=>rows.push(r),deleteRow:i=>rows.splice(i-1,1)};
-  }
-  sheet('Аккаунты',[['ID аккаунта','Имя','Логин','Хеш кода','Активен','Создан','Группа'],
-    ['a','A','a','',true,'','individual'],['b','B','b','',true,'','individual']]);
-  sheet('Доступ к занятиям',[['Занятие','Группа','Открыто','Обновлено','ID аккаунта'],
-    [7,'individual',true,'',''],[7,'individual',false,'','a'],[11,'individual',true,'','']]);
-  sheet('Задачи');
-  const db={getSheetByName:n=>sheets[n],insertSheet:n=>sheet(n)};
-  const sessions={a:student,b:{...student,accountId:'b',token:'b'},t:{role:'teacher',name:'T'}};
-  const ctx=vm.createContext({
-    SpreadsheetApp:{getActiveSpreadsheet:()=>db,flush(){}},
-    CacheService:{getScriptCache:()=>({get:key=>JSON.stringify(sessions[key.slice(8)])})},
-    PropertiesService:{getScriptProperties:()=>({getProperty:()=>'true'})},
-    LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})}
-  });
-  vm.runInContext(read('Code.gs'),ctx);
-  return {ctx,call:(action,params={})=>ctx.handleAction_({token:'t',studentId:'a',lessonId:11,action,...params}),sheets};
-}
+const {student,server}=require('./apps_script_fixture');
 test('closed lesson rejects grants, even when group allows it. Opening only that lesson restores access',()=>{
   const {call}=server();
   for(const action of ['setTaskAccess','setLessonTaskAccess']){

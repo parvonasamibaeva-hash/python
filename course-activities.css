@@ -1,0 +1,39 @@
+.course-book {font:15px/1.6 Arial,sans-serif;color:#243450;background:white;max-width:100%;margin-bottom:18px}
+.course-book header {background:#e8f4f3;padding:18px 22px;border-radius:14px;margin:12px 0 18px}
+.course-book header b {font-size:21px;color:#114d50}
+.course-book p {margin:8px 0 14px}
+.course-book details {border:1px solid #dfe5ec;border-radius:12px;margin:9px 0;background:white;overflow:hidden}
+.course-book summary {padding:12px 16px;cursor:pointer;font-weight:700;display:flex;align-items:center;gap:12px;list-style:none}
+.course-book summary::-webkit-details-marker {display:none}
+.course-book summary span {color:#315898;font:700 13px monospace;background:#edf3ff;padding:6px;border-radius:7px}
+.course-book summary:after {margin-left:auto;content:'+';font-size:20px;color:#345fa1}
+.course-book details[open] summary:after {content:'−'}
+.course-book summary:hover,.course-book details[open] summary {background:#f4f7fc}
+.course-book details>div {padding:12px 18px;overflow-wrap:anywhere}
+.course-book pre {background:#19243a;color:#f5f8ff;overflow:auto;line-height:1.6;font-size:14px;padding:15px;border-radius:10px;margin:10px 0}
+.example-output {padding:8px 14px;color:#135456;background:#edf9f5;border-radius:10px;margin-bottom:16px}
+.example-output small {font-weight:bold}
+.course-book .example-output pre {padding:0;background:transparent;color:inherit;margin:4px 0}
+.course-book aside {border-left:4px solid #e6a544;background:#fffaee;padding:12px 16px;margin:10px 0}
+.course-book figure {margin:14px 0;text-align:center;color:#515e77;font-size:13px}
+.list-cells {display:flex;gap:5px;max-width:460px;margin:5px auto}
+.list-cells div {flex:1;background:#f2f5fb;padding:6px 0;border-radius:9px}
+.list-cells b {display:block;font:700 18px/1.8 monospace}
+.list-cells .picked {background:#d5f3e8;color:#105347;box-shadow:inset 0 0 0 1px #56b79b}
+.activity-button {margin:12px 0 4px;background:#325ac1;color:white;padding:11px 16px;border-radius:10px;font-weight:700;border:none;cursor:pointer}
+.activity-button:disabled {opacity:.55;cursor:default}
+#practiceSteps {padding:18px;border-radius:15px}
+#practiceSteps summary {padding:5px 12px;font-size:14px}
+#quizView .quiz-option span:last-child,#quizView .quiz-feedback {white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+#quizView .quiz-option[aria-pressed=true] {box-shadow:inset 0 0 0 2px #4e62c6}
+#quizView .quiz-option[aria-pressed=true]:enabled {background:#edf1ff}
+#quizView [hidden],#taskView .card[hidden],#taskView button[hidden],#ratingCard[hidden] {display:none!important}
+#taskView.practice-mode :is(.attempt-panel,.sync-line,.hint-box,.small) {display:none!important}
+#quizView .quiz-code:empty {display:none}
+#lessonNav .task-locked-note {font-size:13px;color:#c3d6e5;line-height:1.5;padding:8px 12px}
+#lessonNav .lesson-body .lesson-theory-link {white-space:normal}
+#quizView .quiz-code {overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:600px){.course-book details>div{padding:10px}.course-book pre{font-size:13px}.course-book summary{padding:10px}.course-book{font-size:14px}}
+body.modal-open #mobileMenuToggle {visibility:hidden}
+#theoryModal:has(.course-book) {z-index:150}
+#theoryModal:has(.course-book) #closeTheory {flex-shrink:0}

@@ -651,7 +651,7 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
       <div>
         <div class="student-dashboard-kicker">ЛИЧНЫЙ ПРОГРЕСС</div>
         <h2 class="student-dashboard-title">Кабинет ученика</h2>
-        <p class="student-dashboard-subtitle">Твой прогресс сохраняется в общей системе. На новом компьютере достаточно ввести то же имя.</p>
+        <p class="student-dashboard-subtitle">Твой прогресс сохраняется в общей системе. На новом компьютере войди в свой аккаунт по логину и коду.</p>
       </div>
       <div class="student-dashboard-actions">
         <button type="button" class="student-dashboard-action" id="studentDashboardBack">← К задачам</button>
@@ -765,7 +765,10 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
     <div class="auth-foot">Если ты ученик и потерял код, попроси преподавателя выдать новый. Учитель может просматривать прогресс учеников из своего кабинета.</div>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><script src="checker.js"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css">
+<script src="checker.js?v=lists1"></script>
+<script src="lists-lesson.js"></script>
+<script src="course-activities.js"></script><script src="passport.js?v=20261029"></script><script src="teacherReports.js"></script><script>
 function readLocalJSON(key,fallback=null){
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
   catch(error){console.warn('Не удалось прочитать локальные данные:',key,error);return fallback;}
@@ -812,7 +815,15 @@ function showAccountManagerMessage(message,type='error'){const el=document.getEl
 function setAuthMode(mode){authMode=mode;document.getElementById('studentLoginTab').classList.toggle('active',mode==='student');document.getElementById('teacherLoginTab').classList.toggle('active',mode==='teacher');document.getElementById('studentLoginFields').hidden=mode!=='student';document.getElementById('teacherLoginFields').hidden=mode!=='teacher';document.getElementById('authSubmit').textContent=mode==='student'?'Войти как ученик':'Войти как преподаватель';showAuthMessage('');}
 function applyAuthSession(session){refreshAccess.hidden=session.role!=='student';showAccessNotice('');if(session.role==='student')setTimeout(()=>{retryPendingQuizzes(session);if(typeof window.retryLesson10Warmup==='function')window.retryLesson10Warmup(session);if(typeof window.retryLesson10CodeDrafts==='function')window.retryLesson10CodeDrafts(session)},0);document.body.classList.remove('auth-required','auth-checking');authSession=session;localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(session));document.getElementById('authOverlay').hidden=true;document.getElementById('sessionBar').hidden=false;document.getElementById('sessionLabel').textContent=session.role==='teacher'?'Вы вошли как преподаватель':`Ученик: ${session.name} · ${session.login}`;document.getElementById('teacherDashboardButton').hidden=session.role!=='teacher';document.getElementById('studentDashboardButton').hidden=session.role!=='student';document.getElementById('accountManager').hidden=session.role!=='teacher';if(session.role==='teacher'&&!document.getElementById('changeTeacherCodeButton'))document.getElementById('accountManager').insertAdjacentHTML('beforeend','<button type="button" class="teacher-dashboard-action" id="changeTeacherCodeButton" style="margin-top:12px">🔐 Изменить код преподавателя</button>');const changeBtn=document.getElementById('changeTeacherCodeButton');if(changeBtn)changeBtn.onclick=changeTeacherAccessCode;if(session.role==='student'){setStudentName(session.name);document.getElementById('studentNameInput').value=session.name;}else{document.getElementById('studentNameInput').value='';} }
 function showAuthScreen(){document.body.classList.remove('auth-checking');document.body.classList.add('auth-required');document.getElementById('authOverlay').hidden=false;document.getElementById('sessionBar').hidden=true;document.getElementById('teacherDashboardButton').hidden=true;document.getElementById('studentDashboardButton').hidden=true;}
-function logoutAccount(){authSession=null;lessonAccessState={};taskAccessState={};accessReady=false;accessVersion=0;showAccessNotice('');localStorage.removeItem(AUTH_STORAGE_KEY);document.body.classList.remove('teacher-dashboard-mode','student-dashboard-mode','quiz-mode','teacher-detail','mobile-menu-open');closeTeacherDashboard();closeStudentDashboard();closeQuiz();showAuthScreen();setAuthMode('student');document.getElementById('authLogin').value='';document.getElementById('authCode').value='';document.getElementById('teacherCode').value='';showAuthMessage('');document.getElementById('authLogin').focus({preventScroll:true});}
+function logoutAccount(){
+  closeAllModals();
+  if(document.body.classList.contains('lesson10-mode'))window.closeTournament?.();
+  if(freeTerminalLesson!==null)leaveFreeTerminal();
+  resetEditorContext();
+  teacherViewingStudent=null;studentDashboardRows=[];
+  document.getElementById('teacherReportView')?.remove();
+  quizState.runId++;
+  authSession=null;lessonAccessState={};taskAccessState={};accessReady=false;accessVersion=0;showAccessNotice('');localStorage.removeItem(AUTH_STORAGE_KEY);document.body.classList.remove('teacher-dashboard-mode','student-dashboard-mode','quiz-mode','teacher-detail','mobile-menu-open');closeTeacherDashboard();closeStudentDashboard();closeQuiz();showAuthScreen();setAuthMode('student');document.getElementById('authLogin').value='';document.getElementById('authCode').value='';document.getElementById('teacherCode').value='';showAuthMessage('');document.getElementById('authLogin').focus({preventScroll:true});}
 document.getElementById('studentLoginTab').onclick=()=>setAuthMode('student');document.getElementById('teacherLoginTab').onclick=()=>setAuthMode('teacher');document.getElementById('logoutButton').onclick=logoutAccount;
 
 let accessInFlight=null,lastAccessCheck=0;
@@ -823,13 +834,18 @@ function applyStudentAccess(session,result){
   COURSE_CONFIG.maxLessonNumber=Number(result.maxLessonNumber)||COURSE_CONFIG.maxLessonNumber;
   lessonAccessGroup=result.group||session.group||'individual';
   lessonAccessState=result.access||{};
+  const reviewChanged=Array.isArray(result.reviews)&&JSON.stringify(state.completedReviews||[])!==JSON.stringify(result.reviews);
+  if(Array.isArray(result.reviews)){
+    state.completedReviews=result.reviews;
+  }
   taskAccessState=result.taskAccess||{};
   session.group=lessonAccessGroup;
   localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(session));
   lastAccessCheck=Date.now();
-  const changed=before!==JSON.stringify([lessonAccessGroup,lessonAccessState,taskAccessState,COURSE_CONFIG.maxLessonNumber]);
+  const changed=reviewChanged||before!==JSON.stringify([lessonAccessGroup,lessonAccessState,taskAccessState,COURSE_CONFIG.maxLessonNumber]);
   if(changed){
     const t=currentTask();
+    if(typeof theoryModal!=='undefined'&&theoryModal.dataset.lesson&&!lessonIsVisibleForCurrentStudent(theoryModal.dataset.lesson))closeModal(theoryModal);
     if(document.body.classList.contains('quiz-mode')&&!lessonIsVisibleForCurrentStudent(activeQuizLesson))closeQuiz();
     const terminalLesson=freeTerminalLesson==='11-exp1'?11:freeTerminalLesson;
     const lostTerminal=terminalLesson!==null&&!lessonIsVisibleForCurrentStudent(terminalLesson);
@@ -1039,7 +1055,9 @@ async function viewStudentAccount(studentId, studentName){
   if(!authSession||authSession.role!=='teacher')return;
   try{
     showAccountManagerMessage('Загружаем профиль '+studentName+'…','success');
-    const r=await authRequest({action:'getStudentTasksForTeacher',token:authSession.token,studentId});
+    const session=authSession;
+    const r=await authRequest({action:'getStudentTasksForTeacher',token:session.token,studentId});
+    if(session!==authSession)return;
     if(!r.success)throw new Error(r.error||'Не удалось загрузить профиль');
     teacherViewingStudent={id:studentId,name:studentName};
     closeTeacherDashboard();closeQuiz();document.body.classList.add('student-dashboard-mode');studentDashboardView.setAttribute('aria-hidden','false');
@@ -1065,12 +1083,13 @@ async function startAccount(session){
   try{
     activateStudentLocalState(session);
     if(session.role==='student')await syncStudentProgressFromServer(session);
+    if(session!==authSession)return;
     applyAuthSession(session);
     showAuthMessage('');
     if(session.role==='teacher'){renderNav();loadTask();loadAccountList();}
     else{
       renderNav();updateStats();loadTask();
-      retrySavedResults(session);
+      retrySavedResults(session);sendRatings(session);
     }
   }catch(e){
     showAuthScreen();
@@ -2800,6 +2819,7 @@ time_left -= 5</code></pre>Заморозка должна сработать т
 ['Пенальти','Если направление удара совпало с направлением вратаря — сейв. Если направления различаются — гол. Для серии используй цикл и два счётчика.']
 ]}]};
 const lessons=COURSE_CONFIG.lessons;
+if(window.listsLesson)lessons.push(window.listsLesson);
 let allTasks=[]; lessons.forEach(l=>l.tasks.forEach((t,taskIndex)=>{t.lessonId=l.id;t.order=taskIndex+1;t.diagnostics=t.diagnostics&&typeof t.diagnostics==='object'?t.diagnostics:{};t.key=`${l.id}-${t.id}`;if(l.id===4)t.theory=lesson4Theory[t.id]||'Используй теорию занятия и быстрый маршрут решения.';if(l.id===7)t.starter='';allTasks.push(t)}));
 const saved=readLocalJSON(ACTIVE_STORAGE_KEY)||{};
 // Не очищаем сохранённые решения и входные данные занятия 7: ученик должен видеть свой код при повторном входе.
@@ -2810,7 +2830,7 @@ if(!saved.__collapsedLessonsInitialized){
   saved.__collapsedLessonsInitialized=true;
   localStorage.setItem(ACTIVE_STORAGE_KEY,JSON.stringify(saved));
 }
-const state={currentKey:saved.currentKey||'1-1',openLessons:saved.openLessons||Object.fromEntries(lessons.map(lesson=>[lesson.id,false])),codes:saved.codes||{},attempts:saved.attempts||{},failedCodes:saved.failedCodes||{},hints:saved.hints||{},hintDiagnostics:saved.hintDiagnostics||{},solved:saved.solved||{},confirmedSolved:saved.confirmedSolved||{},manualReviewStatus:saved.manualReviewStatus||{},ratings:saved.ratings||{},inputs:saved.inputs||{},manualRunPassed:saved.manualRunPassed||{},unsentResults:saved.unsentResults||{},taskSubmissionIds:saved.taskSubmissionIds||{},verificationResults:saved.verificationResults||{},freeTerminalCodes:saved.freeTerminalCodes||{},experimentAnswers:saved.experimentAnswers||{},task10Answers:saved.task10Answers||{}};
+const state={...saved,reviewDrafts:saved.reviewDrafts||{},pendingRatings:saved.pendingRatings||{},currentKey:saved.currentKey||'1-1',openLessons:saved.openLessons||Object.fromEntries(lessons.map(lesson=>[lesson.id,false])),codes:saved.codes||{},attempts:saved.attempts||{},failedCodes:saved.failedCodes||{},hints:saved.hints||{},hintDiagnostics:saved.hintDiagnostics||{},solved:saved.solved||{},confirmedSolved:saved.confirmedSolved||{},manualReviewStatus:saved.manualReviewStatus||{},ratings:saved.ratings||{},inputs:saved.inputs||{},manualRunPassed:saved.manualRunPassed||{},unsentResults:saved.unsentResults||{},taskSubmissionIds:saved.taskSubmissionIds||{},verificationResults:saved.verificationResults||{},freeTerminalCodes:saved.freeTerminalCodes||{},experimentAnswers:saved.experimentAnswers||{},task10Answers:saved.task10Answers||{}};
 // Если ученик был на удалённом этапе, возвращаем его к последнему этапу проекта.
 if(state.currentKey==='8-14'||state.currentKey==='8-15'){state.currentKey='8-13';saveState();}
 const LESSON8_CONTENT_VERSION='project-game-v3';
@@ -2944,7 +2964,7 @@ editor.setOption('extraKeys',Object.assign({},editor.getOption('extraKeys')||{},
   'Shift-Tab':cm=>cm.indentSelection('subtract')
 }));
 const PYTHON_SUGGESTIONS=[
- ['print','функция вывода'],['input','ввод с клавиатуры'],['int','целое число'],['float','дробное число'],['str','строка'],['len','длина строки или списка'],['range','последовательность чисел'],['sum','сумма элементов'],['min','минимум'],['max','максимум'],['abs','модуль числа'],['round','округление'],['type','тип данных'],['if','условие'],['elif','иначе если'],['else','иначе'],['for','цикл for'],['while','цикл while'],['in','проверка принадлежности'],['and','логическое И'],['or','логическое ИЛИ'],['not','логическое НЕ'],['True','истина'],['False','ложь'],['None','отсутствие значения'],['import','подключить модуль'],['random','модуль случайных чисел'],['time','модуль времени'],['break','прервать цикл'],['continue','перейти к следующей итерации'],['def','объявить функцию'],['return','вернуть результат']
+ ['list','список'],['append','добавить элемент'],['extend','добавить несколько элементов'],['del','удалить'],['print','функция вывода'],['input','ввод с клавиатуры'],['int','целое число'],['float','дробное число'],['str','строка'],['len','длина строки или списка'],['range','последовательность чисел'],['sum','сумма элементов'],['min','минимум'],['max','максимум'],['abs','модуль числа'],['round','округление'],['type','тип данных'],['if','условие'],['elif','иначе если'],['else','иначе'],['for','цикл for'],['while','цикл while'],['in','проверка принадлежности'],['and','логическое И'],['or','логическое ИЛИ'],['not','логическое НЕ'],['True','истина'],['False','ложь'],['None','отсутствие значения'],['import','подключить модуль'],['random','модуль случайных чисел'],['time','модуль времени'],['break','прервать цикл'],['continue','перейти к следующей итерации'],['def','объявить функцию'],['return','вернуть результат']
 ];
 function pythonUserSymbols(cm){
   const source=String(cm.getValue()||''),names=[],seen=new Set();
@@ -3009,7 +3029,7 @@ function passportAccountId(){return authSession&&authSession.accountId?authSessi
 function passportCheckpoint(task,reason,verification,codeOverride){if(!task||!window.SolutionPassport)return;const code=codeOverride===undefined?String(state.codes[task.key]||editor.getValue()||''):String(codeOverride);if(!code.trim())return;SolutionPassport.saveVersion({accountId:passportAccountId(),taskId:task.key,code,attemptId:(state.verificationResults&&state.verificationResults[task.key]||{}).attemptId||'',reason,verification:verification||null})}
 function renderPassport(task){const box=document.getElementById('passportContent');if(!box||!window.SolutionPassport)return;SolutionPassport.render(box,{accountId:passportAccountId(),taskId:task.key,onRestore:version=>{if(!window.confirm('Текущий код будет заменён выбранной версией. Если нужно сохранить текущий вариант, сначала дождись контрольной точки или измени код. Продолжить?'))return;suppressCodeSave=true;try{editor.setValue(version.code)}finally{suppressCodeSave=false}state.codes[task.key]=version.code;saveState();renderPassport(task);showStatus('info','Предыдущая версия восстановлена в редактор. Проверь код и сохрани его обычной отправкой.')},onRename:version=>{const label=window.prompt('Название версии (до 60 символов):',version.label||'');if(label===null)return;SolutionPassport.renameVersion({accountId:passportAccountId(),taskId:task.key,versionId:version.versionId,label});renderPassport(task);showStatus('info',label.trim()?'Название версии сохранено.':'Название версии очищено.')}})}
 function saveState(){localStorage.setItem(ACTIVE_STORAGE_KEY,JSON.stringify(state))}
-function activateStudentLocalState(session){ACTIVE_STORAGE_KEY=storageKeyForAccount(session);const accountSaved=readLocalJSON(ACTIVE_STORAGE_KEY);const defaults={currentKey:'1-1',openLessons:Object.fromEntries(lessons.map(lesson=>[lesson.id,false])),codes:{},attempts:{},failedCodes:{},hints:{},hintDiagnostics:{},solved:{},confirmedSolved:{},manualReviewStatus:{},ratings:{},inputs:{},manualRunPassed:{},unsentResults:{},taskSubmissionIds:{},verificationResults:{},freeTerminalCodes:{},experimentAnswers:{},task10Answers:{}};const next=Object.assign({},defaults,accountSaved||{});Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,next);if(state.currentKey==='8-14'||state.currentKey==='8-15'){state.currentKey='8-13';saveState();}freeTerminalLesson=null;freeTerminalCodes=state.freeTerminalCodes;}
+function activateStudentLocalState(session){ACTIVE_STORAGE_KEY=storageKeyForAccount(session);const accountSaved=readLocalJSON(ACTIVE_STORAGE_KEY);const defaults={__collapsedLessonsInitialized:true,lesson3ContentVersion:LESSON3_CONTENT_VERSION,lesson8ContentVersion:LESSON8_CONTENT_VERSION,currentKey:'1-1',openLessons:Object.fromEntries(lessons.map(lesson=>[lesson.id,false])),codes:{},attempts:{},failedCodes:{},hints:{},hintDiagnostics:{},solved:{},confirmedSolved:{},manualReviewStatus:{},ratings:{},inputs:{},manualRunPassed:{},unsentResults:{},taskSubmissionIds:{},verificationResults:{},freeTerminalCodes:{},experimentAnswers:{},task10Answers:{}};const next=Object.assign({},defaults,accountSaved||{});Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,next);if(state.currentKey==='8-14'||state.currentKey==='8-15'){state.currentKey='8-13';saveState();}freeTerminalLesson=null;freeTerminalCodes=state.freeTerminalCodes;}
 function currentTask(){return allTasks.find(t=>t.key===state.currentKey)||allTasks[0]}
 function getLesson(id){return lessons.find(l=>Number(l.id)===Number(id))}
 function lessonWithinCourseLimit(lessonId){const max=Number(COURSE_CONFIG.maxLessonNumber);return !(Number.isFinite(max)&&max>0&&Number(lessonId)>max)}
@@ -3039,6 +3059,10 @@ function taskIsAvailable(task){
   if(!lesson||!Array.isArray(lesson.tasks))return false;
   const index=lesson.tasks.findIndex(item=>item.key===task.key);
   if(index<0)return false;
+  if(lesson.reviewId){
+    if(lesson.requiredReview&&!state.completedReviews?.includes(lesson.reviewId))return false;
+    return lesson.tasks.slice(0,index).filter(t=>!t.optional&&!t.hiddenFromStudent).every(taskCompletionConfirmed);
+  }
   if(index===0)return true;
   const previous=lesson.tasks.slice(0,index).reverse().find(item=>!(authSession&&authSession.role==='student'&&item.hiddenFromStudent===true));
   return !!(previous&&taskCompletionConfirmed(previous));
@@ -3340,7 +3364,7 @@ function renderNav(){
     body.className='lesson-body';
     const intro=document.createElement('div');
     intro.className='lesson-intro';
-    intro.textContent=l.subtitle;
+    intro.textContent=l.chapters?'Теория → эксперимент → повторение → задачи':l.subtitle;
     body.appendChild(intro);
     if(l.id===9){
       const reviewBtn=document.createElement('button');
@@ -3352,7 +3376,7 @@ function renderNav(){
     }
     const theoryBtn=document.createElement('button');
     theoryBtn.className='lesson-theory-link';
-    theoryBtn.textContent='📖 Теория занятия';
+    theoryBtn.textContent=l.chapters?'Теория':'📖 Теория занятия';
     theoryBtn.onclick=()=>l.id===10&&typeof window.openLesson10Section==='function'?window.openLesson10Section('theory'):openLessonTheory(l.id);
     body.appendChild(theoryBtn);
     if(l.id===9){
@@ -3420,7 +3444,7 @@ function renderNav(){
     const freeBtn=document.createElement('button');
     freeBtn.type='button';
     freeBtn.className='lesson-theory-link free-terminal-link';
-    freeBtn.textContent='⌨️ Свободный терминал';
+    freeBtn.textContent=l.experiment?'Эксперимент в терминале':'⌨️ Свободный терминал';
     freeBtn.title='Открыть чистый редактор без условия и проверки задачи';
     freeBtn.onclick=()=>openFreeTerminal(l.id);
     if(l.id!==10)body.appendChild(freeBtn);
@@ -3436,6 +3460,7 @@ function renderNav(){
         body.appendChild(projectBtn);
       }
     }
+    if(l.questions)body.append(activityButton('Повторение изученного',e=>openQuiz(e,l.id),'lesson-theory-link quiz-nav-link'));
     if(l.id===1||l.id===5||l.id===6||l.id===7||l.id===8){
       const quizBtn=document.createElement('button');
       quizBtn.type='button';
@@ -3456,6 +3481,7 @@ function renderNav(){
       const lt=document.createElement('div');
       lt.className='level-title';
       lt.textContent={past:'ОСНОВНОЙ МАРШРУТ',pro:'PRO',base:'БАЗОВЫЙ УРОВЕНЬ',medium:'СРЕДНИЙ УРОВЕНЬ',hard:'СУПЕР / ДОПОЛНИТЕЛЬНЫЕ',boss:'BOSS',project:l.id===10?'ПРОЕКТЫ И ИСПЫТАНИЯ':'ПРОЕКТ «УГАДАЙ ЧИСЛО 2.0»',homework:'ДОМАШНЕЕ ЗАДАНИЕ'}[level];
+      if(l.chapters)lt.textContent=level==='base'?'ОСНОВА':'РАЗВИТИЕ · НЕОБЯЗАТЕЛЬНО';
       body.appendChild(lt);
       visibleTasks.forEach(t=>{
         const b=document.createElement('button');
@@ -3467,8 +3493,22 @@ function renderNav(){
       });
     });
     if(authSession&&authSession.role==='student'&&l.tasks.some(t=>!taskIsAvailable(t))){
-      const note=document.createElement('div');note.className='task-locked-note';note.textContent=l.id===8?'Следующий этап проекта открывается после успешной проверки и подтверждённого сохранения предыдущего. После четвёртого этапа откроются самостоятельные задачи.':'Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.';body.appendChild(note);
+      const note=document.createElement('div');note.className='task-locked-note';note.textContent=l.requiredReview&&!reviewComplete(l)?'Первая задача откроется только после повторения изученного. Ответь на все вопросы и дождись подтверждения сервера.':l.id===8?'Следующий этап проекта открывается после успешной проверки и подтверждённого сохранения предыдущего. После четвёртого этапа откроются самостоятельные задачи.':'Следующая задача откроется после успешной проверки и подтверждённого сохранения предыдущей.';body.appendChild(note);
     }
+    if(l.reviewId&&authSession?.role==='student'&&!reviewComplete(l)){
+      const pending=readLocalJSON(quizQueueKey(authSession),[]).find(q=>q.reviewId===l.reviewId);
+      if(pending){
+        const note=body.querySelector('.task-locked-note');
+        if(note)note.textContent='Ответы сохранены на устройстве. '+(pending.lastError||'Ожидаем подтверждения сервера.');
+        body.append(activityButton('Отправить повторение ещё раз',async e=>{
+          const session=authSession;
+          e.currentTarget.disabled=true;
+          await retryPendingQuizzes(session);
+          if(authSession===session)renderNav();
+        },'lesson-theory-link'));
+      }
+    }
+    if(l.summary)body.append(activityButton('Итоги занятия',()=>showLessonSummary(l),'lesson-theory-link'));
     wrap.appendChild(body);
     lessonNav.appendChild(wrap);
   });
@@ -3554,7 +3594,7 @@ function restoreStudentProgress(rows,name,keepLocalCodes){
     state.solved[match.key]=true;
     state.confirmedSolved=state.confirmedSolved||{};state.confirmedSolved[match.key]=true;
     state.attempts[match.key]=Number(r.failed)||0;
-    if(Number(r.rating)>0)state.ratings[match.key]=Number(r.rating);
+    if(!state.pendingRatings?.[match.key]&&Number(r.rating)>0)state.ratings[match.key]=Number(r.rating);
     const serverCode=latestCode.get(k);
     // Локальный код решённой задачи не затираем: код с сервера подставляется, только если локального нет.
     if(serverCode&&!keep.has(match.key))state.codes[match.key]=serverCode;
@@ -3573,8 +3613,10 @@ async function syncStudentProgressFromServer(session){
   const response=await authRequest({action:'getStudentTasks',token:session.token,includeWorkspace:true});
   if(!response || !response.success) throw new Error((response&&response.error)||'Не удалось загрузить прогресс ученика с сервера.');
   if(!Array.isArray(response.tasks))throw new Error('Сервер не вернул список решений.');
+  if(session!==authSession)return;
   const rows=response.tasks.map(normalizeStudentRow);
   const permissions=response.permissions||await authRequest({action:'getLessonAccess',token:session.token});
+  if(session!==authSession)return;
   if(!permissions.success||!permissions.access)throw new Error(permissions.error||'Нет данных о доступе.');
 
   state.unsentResults=state.unsentResults||{};
@@ -3587,7 +3629,7 @@ async function syncStudentProgressFromServer(session){
     const localCode=state.codes[key];
     if(typeof localCode==='string'&&localCode.trim())keepLocalCodes.add(key);
     if(unsentKeys.includes(key))return;
-    delete state.ratings[key];
+    if(!state.pendingRatings?.[key])delete state.ratings[key];
     delete state.attempts[key];
     delete state.hints[key];
     delete state.failedCodes[key];
@@ -3657,9 +3699,31 @@ function buildStudentDashboard(rows,name){
     if(!hasOptional){const solved=unique.filter(r=>r.lesson===('Занятие '+lesson.id)).length,total=lesson.tasks.length,percent=total?Math.round(solved/total*100):0;return `<div class="student-lesson-card"><div class="student-lesson-number">ЗАНЯТИЕ ${lesson.id}</div><div class="student-lesson-title">${escapeHtml(lesson.subtitle||lesson.title)}</div><div class="student-lesson-subtitle">${total} задач в маршрутном листе</div><div class="student-lesson-track"><div class="student-lesson-fill" style="width:${percent}%"></div></div><div class="student-lesson-bottom"><span class="student-lesson-count">${solved} / ${total} решено</span><span class="student-lesson-percent">${percent}%</span></div></div>`;}
     const required=requiredForLesson(lesson),solved=required.filter(t=>isRowSolved(lesson,t)).length,total=required.length,percent=total?Math.round(solved/total*100):0;
     const optional=lesson.tasks.filter(t=>t.optional===true),optionalSolved=optional.filter(t=>isRowSolved(lesson,t)).length;
-    const optionalNote=optional.length?` · Дополнительные этапы: ${optionalSolved}/${optional.length}`:'';
+    const optionalNote=lesson.chapters?' · Дополнительно решено '+optionalSolved+' из '+optional.length:optional.length?` · Дополнительные этапы: ${optionalSolved}/${optional.length}`:'';
     return `<div class="student-lesson-card"><div class="student-lesson-number">ЗАНЯТИЕ ${lesson.id}</div><div class="student-lesson-title">${escapeHtml(lesson.subtitle||lesson.title)}</div><div class="student-lesson-subtitle">${total} обязательных задач${optionalNote}</div><div class="student-lesson-track"><div class="student-lesson-fill" style="width:${percent}%"></div></div><div class="student-lesson-bottom"><span class="student-lesson-count">${solved} / ${total} обязательных решено</span><span class="student-lesson-percent">${percent}%</span></div></div>`;
   }).join('');
+}
+async function loadStudentDashboard(){
+  const session=authSession;
+  if(session?.role!=='student')return;
+  teacherViewingStudent=null;
+  studentDashboardRefresh.disabled=true;
+  studentProfileName.textContent=session.name;
+  studentOverallCount.textContent='…';
+  studentOverallPercent.textContent='';
+  studentOverallFill.style.width='0%';
+  studentLessonCards.replaceChildren();
+  showStudentDashboardStatus('Загружаем подтверждённые решения…');
+  try{
+    const response=await authRequest({action:'getStudentTasks',token:session.token});
+    if(session!==authSession)return;
+    if(!response.success||!Array.isArray(response.tasks))throw new Error(response.error||'Нет данных о решениях.');
+    studentDashboardRows=response.tasks.map(normalizeStudentRow);
+    buildStudentDashboard(studentDashboardRows,session.name);
+    showStudentDashboardStatus('');
+  }catch(error){
+    if(session===authSession)showStudentDashboardStatus('Не удалось загрузить прогресс. '+error.message);
+  }finally{if(session===authSession)studentDashboardRefresh.disabled=false;}
 }
 function openStudentDashboard(){
   if(!authSession||authSession.role!=='student'){showStatus('warning','Войди в аккаунт ученика, чтобы открыть личный прогресс.');return}
@@ -4096,12 +4160,14 @@ function renderRating(){
 function setRating(value){
   const t=currentTask();
   if(!taskCompletionConfirmed(t)){showStatus('warning','Сначала реши задачу и дождись подтверждения сохранения, затем оцени её.');return}
-  state.ratings[t.key]=value; saveState(); renderRating(); updateStats(); showStatus('info',`Оценка сохранена: ${value} из 5 ⭐`);
+  state.ratings[t.key]=value;
+  if(authSession?.role==='student'){state.pendingRatings ||= {};state.pendingRatings[t.key]=value;sendRatings(authSession);}
+  saveState(); renderRating(); updateStats(); showStatus('info',`Оценка сохранена: ${value} из 5 ⭐`);
 }
 function selectTask(key){const t=allTasks.find(x=>x.key===key);if(!t){showStatus('warning','Задача не найдена в каталоге курса.');return}if(authSession&&authSession.role==='student'&&(!lessonIsVisibleForCurrentStudent(t.lessonId)||!taskIsAvailable(t))){showStatus('warning','Эта задача пока закрыта. Сначала выполни предыдущую задачу и дождись подтверждения сохранения результата.');return}if(freeTerminalLesson!==null)leaveFreeTerminal();closeQuiz();closeTeacherDashboard();closeStudentDashboard();state.currentKey=key;state.openLessons[t.lessonId]=true;saveState();renderNav();loadTask()}
 function escapeHtml(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;').replaceAll("'",'&#039;')}
 function isLesson9NumberAnswer(t){return t.lessonId===9&&t.answerMode==='number'}
-function renderTestData(t){if(isLesson9NumberAnswer(t)){taskExamples.innerHTML='';return}if(Array.isArray(t.tests)&&t.tests.length){const publicTests=t.tests.slice(0,Math.min(3,t.tests.length));let html='<table class=\"test-table\"><thead><tr><th class=\"test-number\">№ Теста</th><th>Входные данные</th><th>Выходные данные</th><th></th></tr></thead><tbody>';publicTests.forEach((test,i)=>{const input=(test.input||[]).join('\n');html+=`<tr><td class=\"test-number\">${i+1}</td><td><span class=\"test-code\">${escapeHtml(input)}</span><button class=\"test-use\" data-test-index=\"${i}\">Использовать этот тест</button></td><td><span class=\"test-code\">${escapeHtml(test.expected||'')}</span></td><td></td></tr>`});html+='</tbody></table>';taskExamples.innerHTML=html;taskExamples.querySelectorAll('.test-use').forEach(btn=>btn.onclick=()=>{const test=publicTests[Number(btn.dataset.testIndex)];const rawInput=test&&test.input!==undefined&&test.input!==null?test.input:[];if(Array.isArray(rawInput))selectedTestInputs=rawInput.map(value=>String(value));else if(typeof rawInput==='string')selectedTestInputs=rawInput.split(/\r?\n/);else selectedTestInputs=[String(rawInput)];stdinInput.value=selectedTestInputs.join('\n');stdinInput.hidden=false;stdinInput.removeAttribute('aria-hidden');if(pendingTerminalInput&&!pendingTerminalInput.submitted&&selectedTestInputs.length){const preset=String(selectedTestInputs.shift());pendingTerminalInput.value=preset;terminalInput.value=preset;terminalInput.focus();}state.inputs[t.key]=stdinInput.value;saveState();showStatus('info',pendingTerminalInput?'Тест подставлен в активное поле терминала. При необходимости измени значение и нажми Enter.':`Тест ${Number(btn.dataset.testIndex)+1} подставлен в поле ввода. При необходимости измени значения вручную и нажми «Запустить код».`);});return}taskExamples.innerHTML=`<div class=\"test-data-empty\"><strong>Примеры:</strong> ${escapeHtml(t.examples||'Для этой задачи используй свои тестовые данные.')}<br><br>В этой задаче открытые тесты не перечислены. Проверь программу на нескольких собственных вариантах, а затем отправь её на скрытую проверку.</div>`}
+function renderTestData(t){if(isLesson9NumberAnswer(t)){taskExamples.innerHTML='';return}if(Array.isArray(t.tests)&&t.tests.length){const publicTests=t.tests.slice(0,Math.min(3,t.tests.length));let html='<table class=\"test-table\"><thead><tr><th class=\"test-number\">№ Теста</th><th>Входные данные</th><th>Выходные данные</th><th></th></tr></thead><tbody>';publicTests.forEach((test,i)=>{const input=(test.input||[]).join('\n');html+=`<tr><td class=\"test-number\">${i+1}</td><td><span class=\"test-code\">${escapeHtml(input||'Нет ввода')}</span><button ${input?'':'hidden'} class=\"test-use\" data-test-index=\"${i}\">Использовать этот тест</button></td><td><span class=\"test-code\">${escapeHtml(test.expected||'')}</span></td><td></td></tr>`});html+='</tbody></table>';taskExamples.innerHTML=html;taskExamples.querySelectorAll('.test-use').forEach(btn=>btn.onclick=()=>{const test=publicTests[Number(btn.dataset.testIndex)];const rawInput=test&&test.input!==undefined&&test.input!==null?test.input:[];if(Array.isArray(rawInput))selectedTestInputs=rawInput.map(value=>String(value));else if(typeof rawInput==='string')selectedTestInputs=rawInput.split(/\r?\n/);else selectedTestInputs=[String(rawInput)];stdinInput.value=selectedTestInputs.join('\n');stdinInput.hidden=false;stdinInput.removeAttribute('aria-hidden');if(pendingTerminalInput&&!pendingTerminalInput.submitted&&selectedTestInputs.length){const preset=String(selectedTestInputs.shift());pendingTerminalInput.value=preset;terminalInput.value=preset;terminalInput.focus();}state.inputs[t.key]=stdinInput.value;saveState();showStatus('info',pendingTerminalInput?'Тест подставлен в активное поле терминала. При необходимости измени значение и нажми Enter.':`Тест ${Number(btn.dataset.testIndex)+1} подставлен в поле ввода. При необходимости измени значения вручную и нажми «Запустить код».`);});return}taskExamples.innerHTML=`<div class=\"test-data-empty\"><strong>Примеры:</strong> ${escapeHtml(t.examples||'Для этой задачи используй свои тестовые данные.')}<br><br>В этой задаче открытые тесты не перечислены. Проверь программу на нескольких собственных вариантах, а затем отправь её на скрытую проверку.</div>`}
 function updateSubmitButton(){const t=currentTask();const solved=!!state.solved[t.key]||!!(t.legacyAliasKey&&taskCompletionConfirmed(t));runButton.disabled=solved;runButton.textContent='✓ Задача решена'}
 function loadTaskImage(t){
   const wrap=document.getElementById('taskImageWrap');
@@ -4124,15 +4190,31 @@ function loadTaskImage(t){
   };
   tryNext();
 }
+function resetEditorContext(){
+  if(document.getElementById('debugPanel').classList.contains('open'))document.getElementById('debugCloseButton').click();
+  if(interactiveRunButton.disabled)stopInteractiveRun();
+  interactiveRunId++;
+  if(pendingTerminalInput){pendingTerminalInput.resolve('');pendingTerminalInput=null;}
+  terminalInputRow.hidden=true;terminalStatusLine.hidden=true;stopRunButton.hidden=true;
+  terminalTranscript='';terminalRunCount=0;selectedTestInputs=null;
+  document.getElementById('practiceSteps')?.remove();
+  document.getElementById('taskView').classList.remove('practice-mode');
+}
 function openFreeTerminal(lessonId){if(!lessonIsVisibleForCurrentStudent(lessonId)){showStatus('warning','Преподаватель пока не открыл это занятие.');return;}
   closeQuiz();closeTeacherDashboard();closeStudentDashboard();
+  window.closeTournament?.();
+  resetEditorContext();
+  document.getElementById('taskView').classList.add('practice-mode');
+  document.getElementById('taskView').style.display='';
   freeTerminalLesson=lessonId;
   document.querySelectorAll('#taskView > section.card').forEach(card=>{card.hidden=true;});
   const passportCard=document.getElementById('passportCard'),editorCard=document.getElementById('editorCard');
-  if(passportCard)passportCard.hidden=false;
+  if(passportCard)passportCard.hidden=true;
   if(editorCard)editorCard.hidden=false;
   const l=getLesson(lessonId);lessonBadge.textContent='СВОБОДНАЯ ПРАКТИКА · ЗАНЯТИЕ '+lessonId;taskTitle.textContent='Свободный терминал';taskShort.textContent='Чистый редактор для дополнительной задачи преподавателя. Здесь нет условия и автоматической проверки.';
-  editor.setValue(freeTerminalCodes[lessonId]||'');stdinInput.value=state.inputs['free-'+lessonId]||'';saveState();
+  if(l.experiment)showExperiment(l);
+  for(const id of ['numericAnswerWrap','experimentAnswerWrap','task10AnswerWrap'])document.getElementById(id).hidden=true;
+  editor.setValue(freeTerminalCodes[lessonId]||'');editor.clearHistory();stdinInput.value=state.inputs['free-'+lessonId]||'';saveState();
   const editorWrap=document.getElementById('editorWrap');if(editorWrap)editorWrap.hidden=false;
   if(runButton)runButton.hidden=true;if(hintButton)hintButton.hidden=true;if(theoryButton)theoryButton.hidden=true;
   const submitButton=document.getElementById('submitButton');if(submitButton)submitButton.hidden=true;
@@ -4140,18 +4222,29 @@ function openFreeTerminal(lessonId){if(!lessonIsVisibleForCurrentStudent(lessonI
   consoleBox.classList.remove('show');showConsoleOutput('Свободный терминал готов. Напиши программу и нажми «Запустить код».');showStatus('info','Свободная практика: решение не проверяется и не влияет на статистику задач.');
   const io=document.querySelector('.io-block');if(io)io.hidden=false;
   clearButton.hidden=false;interactiveRunButton.hidden=false;interactiveRunButton.disabled=false;interactiveRunButton.textContent='▶ Запустить код';
-  editor.focus();renderNav();
+  editor.refresh();if(!l.experiment)editor.focus();else window.scrollTo(0,0);renderNav();
 }
 function leaveFreeTerminal(){if(freeTerminalLesson===null)return;freeTerminalCodes[freeTerminalLesson]=editor.getValue();state.freeTerminalCodes=freeTerminalCodes;saveState();freeTerminalLesson=null;document.querySelectorAll('#taskView > section.card').forEach(card=>card.hidden=false);if(runButton)runButton.hidden=false;if(hintButton)hintButton.hidden=false;if(theoryButton)theoryButton.hidden=false;if(ratingCard)ratingCard.hidden=false;loadTask();}
-var suppressCodeSave=false;function loadTask(){if(authSession&&authSession.role==='student'){
+var suppressCodeSave=false;function loadTask(){
+ resetEditorContext();
+ if(authSession&&authSession.role==='student'){
  const selected=allTasks.find(task=>task.key===state.currentKey);
  if(!selected||!lessonIsVisibleForCurrentStudent(selected.lessonId)||!taskIsAvailable(selected)){
   const allowed=firstAvailableStudentTask();
   if(allowed){state.currentKey=allowed.key;saveState();}
-  else{document.getElementById('taskView').style.display='none';taskTitle.textContent='Занятия пока закрыты';taskShort.textContent='Преподаватель откроет доступ, когда можно будет начать.';lessonBadge.textContent='МОЁ ОБУЧЕНИЕ';return;}
+  else{
+    document.getElementById('taskView').style.display='none';
+    const intro=lessons.find(l=>l.requiredReview&&lessonIsVisibleForCurrentStudent(l.id));
+    if(intro){
+      lessonBadge.textContent=intro.title;taskTitle.textContent=intro.subtitle;
+      taskShort.textContent='Открой теорию в меню. Первая задача откроется только после повторения изученного.';
+      if(!state.openLessons[intro.id]){state.openLessons[intro.id]=true;renderNav();}
+      return;
+    }
+    taskTitle.textContent='Занятия пока закрыты';taskShort.textContent='Преподаватель откроет доступ, когда можно будет начать.';lessonBadge.textContent='МОЁ ОБУЧЕНИЕ';return;}
  }
  document.getElementById('taskView').style.display='';
-}selectedTestInputs=null;if(interactiveRunButton.disabled){interactiveRunId++;interactiveRunButton.disabled=false;interactiveRunButton.textContent='▶ Запустить код';stopRunButton.hidden=true}if(freeTerminalLesson!==null)leaveFreeTerminal();const t=currentTask();const l=getLesson(t.lessonId);lessonBadge.textContent=`ЗАНЯТИЕ ${l.id} · ${l.subtitle.toUpperCase()}`;taskTitle.textContent=t.title;taskShort.textContent=t.short;taskProblem.textContent=t.problem+(t.criteria?'\n\nКритерии готовности:\n'+t.criteria:'');loadTaskImage(t);renderTestData(t);renderPassport(t);taskTheory.textContent=t.theory||'Смотри теорию занятия и попробуй сформулировать условие своими словами.';const numericAnswerMode=isLesson9NumberAnswer(t)||t.lessonId===6&&(t.title==="Задача 13. Сколько раз выполнится цикл?"||t.title==="Задача 7. Сколько раз напечатается сообщение?"||t.title==="Задача 8. Сколько раз напечатается сообщение?"||t.title==="Задача 9. Ровно N повторений");const numericAnswerOnlyMode=isLesson9NumberAnswer(t)||t.lessonId===6&&t.title==="Задача 13. Сколько раз выполнится цикл?";const task7CountMode=t.lessonId===6&&t.title==="Задача 7. Сколько раз напечатается сообщение?";const experimentMode=t.lessonId===6&&t.title==="Задача 5. Измени начальное значение";const task10AnswerMode=t.lessonId===6&&t.title==="Задача 10. Что изменится при перестановке строк?";const answerWrap=document.getElementById('numericAnswerWrap');const experimentWrap=document.getElementById('experimentAnswerWrap');const task10Wrap=document.getElementById('task10AnswerWrap');const editorWrap=document.getElementById('editorWrap');const ioBlock=document.querySelector('.io-block');answerWrap.hidden=!numericAnswerMode;experimentWrap.hidden=!experimentMode;task10Wrap.hidden=!task10AnswerMode;editorWrap.hidden=numericAnswerOnlyMode||task10AnswerMode;ioBlock.hidden=numericAnswerOnlyMode||task10AnswerMode;interactiveRunButton.hidden=numericAnswerOnlyMode||task10AnswerMode;clearButton.hidden=numericAnswerOnlyMode||task10AnswerMode;hintButton.hidden=false;theoryButton.hidden=numericAnswerOnlyMode;document.querySelector('#taskView > section.card:last-of-type > h3').textContent=numericAnswerOnlyMode?'Введи ответ':task7CountMode?'Введи количество повторений':(t.title==='Задача 8. Сколько раз напечатается сообщение?'||t.title==='Задача 9. Ровно N повторений')?'Введи количество повторений':experimentMode?'Проведи эксперименты и запиши результаты':task10AnswerMode?'Введи результаты и объяснение':'Напишите программу';runButton.textContent=(numericAnswerMode||task10AnswerMode)?'✓ Проверить ответ':experimentMode?'✓ Проверить результаты':'✓ Отправить на проверку';document.getElementById('numericAnswer').value=numericAnswerMode?(state.codes[t.key]||''):'';const task10Saved=state.task10Answers?.[t.key]||{};document.getElementById('task10VariantA').value=task10AnswerMode?(task10Saved.a||''):'';document.getElementById('task10VariantB').value=task10AnswerMode?(task10Saved.b||''):'';document.getElementById('task10Explanation').value=task10AnswerMode?(task10Saved.explanation||''):'';const exp=state.experimentAnswers?.[t.key]||{};['experimentI0','experimentI5','experimentI10'].forEach((id,index)=>{const key=['i0','i5','i10'][index];const el=document.getElementById(id);if(el)el.value=experimentMode?(exp[key]||''):''});const stored=state.codes[t.key];const sourceCode=Array.isArray(t.starterSourceKeys)?t.starterSourceKeys.map(key=>state.codes[key]).find(code=>typeof code==='string'&&code.trim()):'';const initialCode=stored!==undefined?stored:(sourceCode||t.starter||'');suppressCodeSave=true;try{editor.setValue(initialCode);}finally{suppressCodeSave=false;}stdinInput.value=state.inputs[t.key]||'';stdinInput.hidden=false;stdinInput.removeAttribute('aria-hidden');const a=Number(state.attempts[t.key]||0);updateProgress(a);renderHint(t);updateHintButton(a);updateSyncLine();updateSubmitButton();interactiveRunButton.disabled=false;interactiveRunButton.textContent='▶ Запустить код';if(pendingTerminalInput){pendingTerminalInput.resolve('');pendingTerminalInput=null}terminalInputRow.hidden=true;terminalInput.value='';terminalInput.disabled=false;terminalEnterButton.disabled=false;terminalContinueButton.hidden=true;terminalContinueButton.disabled=false;terminalStatusLine.hidden=true;terminalTranscript='';terminalRunCount=0;clearExecutionHighlight();showConsoleOutput('Нажми «Запустить код», чтобы увидеть результат программы.');consoleBox.classList.remove('show');stopRunButton.hidden=true;showStatus('','');const reviewState=state.manualReviewStatus&&state.manualReviewStatus[t.key];if(reviewState&&reviewState.status==='Ожидает проверки')showStatus('warning','Решение отправлено преподавателю и ожидает проверки. Следующая задача откроется после принятия.');else if(reviewState&&reviewState.status==='Нужно исправить')showStatus('error','Преподаватель попросил исправить решение.'+(reviewState.comment?'\n\nКомментарий: '+reviewState.comment:''));else if(reviewState&&reviewState.status==='Принято'&&taskCompletionConfirmed(t))showStatus('success','Преподаватель принял решение. Задача отмечена выполненной.');else if(t.legacyAliasKey&&taskCompletionConfirmed(t))showStatus('success','Эта базовая игра уже подтверждена по задаче 5–13 занятия 5. Историческая запись сохранена; повторять игру не нужно.');renderRating()}
+}selectedTestInputs=null;if(interactiveRunButton.disabled){interactiveRunId++;interactiveRunButton.disabled=false;interactiveRunButton.textContent='▶ Запустить код';stopRunButton.hidden=true}if(freeTerminalLesson!==null)leaveFreeTerminal();const t=currentTask();const l=getLesson(t.lessonId);lessonBadge.textContent=`ЗАНЯТИЕ ${l.id} · ${l.subtitle.toUpperCase()}`;taskTitle.textContent=t.title;taskShort.textContent=t.short;taskProblem.textContent=t.problem+(t.criteria?'\n\nКритерии готовности:\n'+t.criteria:'');loadTaskImage(t);renderTestData(t);renderPassport(t);taskTheory.textContent=t.theory||'Смотри теорию занятия и попробуй сформулировать условие своими словами.';const numericAnswerMode=isLesson9NumberAnswer(t)||t.lessonId===6&&(t.title==="Задача 13. Сколько раз выполнится цикл?"||t.title==="Задача 7. Сколько раз напечатается сообщение?"||t.title==="Задача 8. Сколько раз напечатается сообщение?"||t.title==="Задача 9. Ровно N повторений");const numericAnswerOnlyMode=isLesson9NumberAnswer(t)||t.lessonId===6&&t.title==="Задача 13. Сколько раз выполнится цикл?";const task7CountMode=t.lessonId===6&&t.title==="Задача 7. Сколько раз напечатается сообщение?";const experimentMode=t.lessonId===6&&t.title==="Задача 5. Измени начальное значение";const task10AnswerMode=t.lessonId===6&&t.title==="Задача 10. Что изменится при перестановке строк?";const answerWrap=document.getElementById('numericAnswerWrap');const experimentWrap=document.getElementById('experimentAnswerWrap');const task10Wrap=document.getElementById('task10AnswerWrap');const editorWrap=document.getElementById('editorWrap');const ioBlock=document.querySelector('.io-block');answerWrap.hidden=!numericAnswerMode;experimentWrap.hidden=!experimentMode;task10Wrap.hidden=!task10AnswerMode;editorWrap.hidden=numericAnswerOnlyMode||task10AnswerMode;ioBlock.hidden=numericAnswerOnlyMode||task10AnswerMode;interactiveRunButton.hidden=numericAnswerOnlyMode||task10AnswerMode;clearButton.hidden=numericAnswerOnlyMode||task10AnswerMode;hintButton.hidden=false;theoryButton.hidden=numericAnswerOnlyMode;document.querySelector('#taskView > section.card:last-of-type > h3').textContent=numericAnswerOnlyMode?'Введи ответ':task7CountMode?'Введи количество повторений':(t.title==='Задача 8. Сколько раз напечатается сообщение?'||t.title==='Задача 9. Ровно N повторений')?'Введи количество повторений':experimentMode?'Проведи эксперименты и запиши результаты':task10AnswerMode?'Введи результаты и объяснение':'Напишите программу';runButton.textContent=(numericAnswerMode||task10AnswerMode)?'✓ Проверить ответ':experimentMode?'✓ Проверить результаты':'✓ Отправить на проверку';document.getElementById('numericAnswer').value=numericAnswerMode?(state.codes[t.key]||''):'';const task10Saved=state.task10Answers?.[t.key]||{};document.getElementById('task10VariantA').value=task10AnswerMode?(task10Saved.a||''):'';document.getElementById('task10VariantB').value=task10AnswerMode?(task10Saved.b||''):'';document.getElementById('task10Explanation').value=task10AnswerMode?(task10Saved.explanation||''):'';const exp=state.experimentAnswers?.[t.key]||{};['experimentI0','experimentI5','experimentI10'].forEach((id,index)=>{const key=['i0','i5','i10'][index];const el=document.getElementById(id);if(el)el.value=experimentMode?(exp[key]||''):''});const stored=state.codes[t.key];const sourceCode=Array.isArray(t.starterSourceKeys)?t.starterSourceKeys.map(key=>state.codes[key]).find(code=>typeof code==='string'&&code.trim()):'';const initialCode=stored!==undefined?stored:(sourceCode||t.starter||'');suppressCodeSave=true;try{editor.setValue(initialCode);editor.clearHistory();}finally{suppressCodeSave=false;}stdinInput.value=state.inputs[t.key]||'';stdinInput.hidden=false;stdinInput.removeAttribute('aria-hidden');const a=Number(state.attempts[t.key]||0);updateProgress(a);renderHint(t);updateHintButton(a);updateSyncLine();updateSubmitButton();interactiveRunButton.disabled=false;interactiveRunButton.textContent='▶ Запустить код';if(pendingTerminalInput){pendingTerminalInput.resolve('');pendingTerminalInput=null}terminalInputRow.hidden=true;terminalInput.value='';terminalInput.disabled=false;terminalEnterButton.disabled=false;terminalContinueButton.hidden=true;terminalContinueButton.disabled=false;terminalStatusLine.hidden=true;terminalTranscript='';terminalRunCount=0;clearExecutionHighlight();showConsoleOutput('Нажми «Запустить код», чтобы увидеть результат программы.');consoleBox.classList.remove('show');stopRunButton.hidden=true;showStatus('','');const reviewState=state.manualReviewStatus&&state.manualReviewStatus[t.key];if(reviewState&&reviewState.status==='Ожидает проверки')showStatus('warning','Решение отправлено преподавателю и ожидает проверки. Следующая задача откроется после принятия.');else if(reviewState&&reviewState.status==='Нужно исправить')showStatus('error','Преподаватель попросил исправить решение.'+(reviewState.comment?'\n\nКомментарий: '+reviewState.comment:''));else if(reviewState&&reviewState.status==='Принято'&&taskCompletionConfirmed(t))showStatus('success','Преподаватель принял решение. Задача отмечена выполненной.');else if(t.legacyAliasKey&&taskCompletionConfirmed(t))showStatus('success','Эта базовая игра уже подтверждена по задаче 5–13 занятия 5. Историческая запись сохранена; повторять игру не нужно.');renderRating()}
 function updateHintButton(a){
   const t=currentTask(),n=hintParts(t).length,lv=hintLevel(t);
   if(state.solved[t.key]||taskCompletionConfirmed(t)){hintButton.disabled=true;hintButton.textContent='✓ Задача решена';return}
@@ -4519,7 +4612,7 @@ async function checkLesson10PenaltyAdvanced(code){
   return {type:'success',category:'all_tests_passed',passedTests:cases.length,totalTests:cases.length,feedback:'Проверены четыре сценария: досрочная победа игрока, досрочная победа вратаря и обе развязки на пятом ударе. Также проверена повторная обработка неверного ввода.'};
 }
 
-async function checkTask(t,code){return PythonTaskChecker.run({task:t,code,runTest:runOneTest,customCheckers:{lesson9_for:code=>checkLesson9For(code,t),phone:checkPhone,guess:checkGuessProject,guess2_base:checkGuess2Base,guess2_attempts:checkGuess2Attempts,guess2_replay:checkGuess2Replay,guess2_difficulty:checkGuess2Difficulty,guess2_hotcold:checkGuess2HotCold,guess2_timer:checkGuess2Timer,guess2_research:checkGuess2Research,roulette:checkRoulette,coin_flip:checkCoinFlip,digits_math:checkDigitsMath,project_stage1_base:checkProjectStage1Base,project_stage2_difficulty:checkProjectStage2Difficulty,project_stage3_economy:checkProjectStage3Economy,project_stage4_time:checkProjectStage4Time,lesson10_rps:checkLesson10Rps,lesson10_tournament:checkLesson10Tournament,lesson10_penalty:checkLesson10Penalty,lesson10_penalty_advanced:checkLesson10PenaltyAdvanced}})}
+async function checkTask(t,code){return PythonTaskChecker.run({task:t,code,runTest:runOneTest,customCheckers:{lists:code=>PythonTaskChecker.checkLists(t,code,runOneTest,Sk),lesson9_for:code=>checkLesson9For(code,t),phone:checkPhone,guess:checkGuessProject,guess2_base:checkGuess2Base,guess2_attempts:checkGuess2Attempts,guess2_replay:checkGuess2Replay,guess2_difficulty:checkGuess2Difficulty,guess2_hotcold:checkGuess2HotCold,guess2_timer:checkGuess2Timer,guess2_research:checkGuess2Research,roulette:checkRoulette,coin_flip:checkCoinFlip,digits_math:checkDigitsMath,project_stage1_base:checkProjectStage1Base,project_stage2_difficulty:checkProjectStage2Difficulty,project_stage3_economy:checkProjectStage3Economy,project_stage4_time:checkProjectStage4Time,lesson10_rps:checkLesson10Rps,lesson10_tournament:checkLesson10Tournament,lesson10_penalty:checkLesson10Penalty,lesson10_penalty_advanced:checkLesson10PenaltyAdvanced}})}
 function getStdinValues(){const raw=String(stdinInput.value||'').replace(/\r\n/g,'\n');if(raw==='')return [];const values=raw.split('\n');if(values.length&&values[values.length-1]==='')values.pop();return values}
 function showConsoleOutput(text,ok=true){consoleBox.classList.add('show');consoleOutput.className='console-output'+(ok?'':' error');consoleOutput.textContent=text||'(программа ничего не вывела)';consoleOutput.scrollTop=consoleOutput.scrollHeight}
 function appendTerminalLine(text,className=''){const value=String(text);terminalTranscript+=(terminalTranscript&&!terminalTranscript.endsWith('\n')?'\n':'')+value+'\n';consoleOutput.textContent=terminalTranscript;consoleOutput.classList.remove('empty','error');consoleOutput.scrollTop=consoleOutput.scrollHeight;}
@@ -4743,7 +4836,12 @@ async function submitLesson9NumberAnswer(t){
   try{const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',sent.success?'Верно! Ответ сохранён. Можно переходить к следующей задаче.':resultWarning(sent));}
   finally{renderNav();updateStats();updateProgress(Number(state.attempts[t.key]||0));updateSubmitButton()}
 }
-async function runPython(){const t=currentTask();if(isLesson9NumberAnswer(t)){await submitLesson9NumberAnswer(t);return}if(t.lessonId===6&&t.title==="Задача 5. Измени начальное значение"){const fields=[['experimentI0','i0','0\n1\n2\n3\n4\n5\n6\n7\n8\n9'],['experimentI5','i5','5\n6\n7\n8\n9'],['experimentI10','i10','nothing']];const answers={};for(const [id,key] of fields)answers[key]=document.getElementById(id).value.trim();state.experimentAnswers=state.experimentAnswers||{};state.experimentAnswers[t.key]=answers;const empty=fields.filter(([id])=>!document.getElementById(id).value.trim());if(empty.length){saveState();showStatus('warning','Заполни результаты всех трёх экспериментов: i = 0, i = 5 и i = 10.');return}const norm=v=>v.toLowerCase().replace(/\s+/g,' ').trim();const ok0=norm(answers.i0)===norm(fields[0][2])||norm(answers.i0)===norm('0 1 2 3 4 5 6 7 8 9');const ok5=norm(answers.i5)===norm(fields[1][2])||norm(answers.i5)===norm('5 6 7 8 9');const ok10=['ничего не выведено','ничего','не выводится','нет вывода','пусто'].includes(norm(answers.i10));if(ok0&&ok5&&ok10){state.solved[t.key]=true;hideTaskHints(t);saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',sent.success?'🎉 Все три результата верны! Задача решена и сохранена.':'🎉 Все три результата верны! Задача решена, но серверное сохранение пока не подтверждено.');updateSubmitButton();return}else{recordTaskFailure(t);saveState();updateProgress(Number(state.attempts[t.key]||0));showStatus('error','Пока не все ответы верны. Сравни результаты с тремя запусками программы. Для i = 10 условие i < 10 ложно сразу, поэтому тело цикла не выполняется.');return}}if(t.lessonId===6&&t.title==="Задача 10. Что изменится при перестановке строк?"){const a=document.getElementById('task10VariantA').value.trim();const b=document.getElementById('task10VariantB').value.trim();const explanation=document.getElementById('task10Explanation').value.trim();state.task10Answers=state.task10Answers||{};state.task10Answers[t.key]={a,b,explanation};saveState();if(!a||!b||!explanation){showStatus('warning','Заполни оба поля с результатами и напиши объяснение.');return}const norm=v=>v.toLowerCase().replace(/[^0-9]+/g,' ').trim().replace(/\s+/g,' ');const correctA=norm(a)==='1 2 3 4 5';const correctB=norm(b)==='2 3 4 5 6';const exp=explanation.toLowerCase().replace(/ё/g,'е');const split=exp.search(/вариант\s*б|вариант б|варианте б|б:/);const partA=split>=0?exp.slice(0,split):exp;const partB=split>=0?exp.slice(split):'';const mentionsPrintA=/(вывод|печата|print)/i.test(partA);const mentionsIncreaseA=/(увелич|прибав|i\s*\+=\s*1|счетчик.*меня)/i.test(partA);const mentionsIncreaseB=/(увелич|прибав|i\s*\+=\s*1|счетчик.*меня)/i.test(partB);const mentionsPrintB=/(вывод|печата|print)/i.test(partB);const outputA=partA.search(/вывод|печата|print/i);const increaseA=partA.search(/увелич|прибав|i\s*\+=\s*1|счетчик/i);const increaseB=partB.search(/увелич|прибав|i\s*\+=\s*1|счетчик/i);const outputB=partB.search(/вывод|печата|print/i);const orderA=mentionsPrintA&&mentionsIncreaseA&&outputA>=0&&increaseA>outputA;const orderB=mentionsIncreaseB&&mentionsPrintB&&increaseB>=0&&outputB>increaseB;if(correctA&&correctB&&orderA&&orderB){state.solved[t.key]=true;hideTaskHints(t);state.codes[t.key]=`Вариант А: ${a}\nВариант Б: ${b}\nОбъяснение: ${explanation}`;saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',sent.success?'🎉 Всё верно! Оба результата и объяснение правильные. Задача решена и сохранена.':'🎉 Ответы верны! Задача решена, но серверное сохранение пока не подтверждено.');updateSubmitButton();return}else{recordTaskFailure(t);saveState();updateProgress(Number(state.attempts[t.key]||0));let message='Проверь ответы и объяснение.';if(!correctA||!correctB)message='Одна или обе последовательности чисел неверны. Проверь каждый вариант отдельно.';else message='Последовательности верны, но объяснение должно указать порядок команд в обоих вариантах: в А сначала выводится число, затем увеличивается i; в Б сначала увеличивается i, затем выводится число.';showStatus('error',message);return}}if(t.lessonId===6&&(t.title==="Задача 13. Сколько раз выполнится цикл?"||t.title==="Задача 7. Сколько раз напечатается сообщение?"||t.title==="Задача 8. Сколько раз напечатается сообщение?"||t.title==="Задача 9. Ровно N повторений")){const task7Count=t.title==="Задача 7. Сколько раз напечатается сообщение?";const task8Count=t.title==="Задача 8. Сколько раз напечатается сообщение?";const task9Count=t.title==="Задача 9. Ровно N повторений";const answer=String(document.getElementById('numericAnswer').value).trim();if(!answer){showStatus('warning','Введи ответ цифрами.');return}if(Number(answer)===(task7Count?0:task8Count?9:7)){state.solved[t.key]=true;hideTaskHints(t);state.codes[t.key]=answer;saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',task7Count?(sent.success?'🎉 Верно! Цикл не выполнится ни разу. Ответ сохранён.':'🎉 Верно! Цикл не выполнится ни разу.'):task8Count?(sent.success?'🎉 Верно! Сообщение напечатается 9 раз. Ответ сохранён.':'🎉 Верно! Сообщение напечатается 9 раз.'):(sent.success?'🎉 Верно! Программа напечатает Python! 7 раз. Ответ сохранён.':'🎉 Верно! Программа напечатает Python! 7 раз.'));runButton.disabled=false;return}else{recordTaskFailure(t);state.codes[t.key]=answer;saveState();updateProgress(Number(state.attempts[t.key]||0));showStatus('error',task7Count?'Пока неверно. Условие проверяется до выполнения тела цикла.':task8Count?'Пока неверно. Посчитай значения i, при которых условие i < 10 остаётся истинным.':'Пока неверно. Проверь, с какого значения начинается i и при каком значении условие i <= 11 ещё истинно.');return}}if(state.solved[t.key]||(t.legacyAliasKey&&taskCompletionConfirmed(t))){showStatus('success',t.legacyAliasKey&&taskCompletionConfirmed(t)?'Базовая игра уже подтверждена по задаче 5–13 занятия 5. Повторять её не нужно — переходи к следующему этапу.':'🎉 Эта задача уже решена.');return}const code=normalizeCode(editor.getValue());if(!code){showStatus('warning','Сначала напиши программу.');return}runButton.disabled=true;hintButton.disabled=true;runButton.textContent='⏳ Проверяем...';const result=await checkTask(t,code);recordVerificationResult(t,result);passportCheckpoint(t,'verification',result,code);if(window.SolutionPassport)SolutionPassport.recordEvent({accountId:passportAccountId(),taskId:t.key,type:'verification_finished',metadata:{result:result.type,passedTests:result.passedTests||0,totalTests:result.totalTests||0}});if(result.type==='manual_review'){const review=await submitManualReview(t,code,result);if(review&&review.success){state.manualReviewStatus=state.manualReviewStatus||{};state.manualReviewStatus[t.key]={reviewId:String(review.reviewId||''),status:String(review.status||'Ожидает проверки'),comment:''};saveState();showStatus('warning','Для этой задачи нет однозначной автоматической проверки. Решение отправлено преподавателю и ждёт проверки. Следующая задача откроется после принятия решения.');}else{showStatus('warning','Автоматическая проверка не может подтвердить это решение, а отправить его преподавателю пока не удалось. Код сохранён на устройстве. Проверь соединение и повтори отправку проверки.');}runButton.disabled=false;updateSubmitButton();renderNav();return}if(result.type==='execution_error'){recordTaskFailure(t,result,code);showConsoleOutput(explainPythonError(result.error||'Неизвестная ошибка выполнения.').message,false);showStatus('error',`⚠️ Программа не смогла выполниться (${result.category||'runtime_error'}). Пройдено тестов: ${result.passedTests||0} из ${result.totalTests||0}. Неудачная попытка учтена. Прочитай объяснение в терминале, исправь код и попробуй снова.`);runButton.disabled=false;updateSubmitButton();updateHintButton(Number(state.attempts[t.key]||0));return}if(result.type==='success'){state.solved[t.key]=true;hideTaskHints(t);state.codes[t.key]=code;saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sendingSession=authSession;const sent=await sendTaskResult(t);if(authSession!==sendingSession||currentTask()!==t)return;if(sent.success){showStatus('success','🎉 Отлично! Все скрытые проверки пройдены.\n\nЗадача решена! Результат сохранён для преподавателя.\n\nТеперь оцени сложность задачи звёздочками.');}else if(sent.skipped){showStatus('success','🎉 Отлично! Все скрытые проверки пройдены.\n\nЗадача решена! Имя не указано, поэтому результат пока не отправлен преподавателю.\n\nТеперь оцени сложность задачи звёздочками.');}else{showStatus('warning',resultWarning(sent));}runButton.disabled=false;updateSubmitButton();return}if(!state.failedCodes[t.key])state.failedCodes[t.key]=[];state.failedCodes[t.key].push(code);recordTaskFailure(t,result,code);state.codes[t.key]=code;scheduleDraftSave(t);const a=state.attempts[t.key];saveState();updateProgress(a);scheduleDraftSave(t);showStatus(a>=MAX_FAILED_ATTEMPTS?'warning':'error',`❌ Программа выполнилась, но решение не прошло проверку.\n\n${result.expected!==undefined?explainWrongOutput(result.expected,result.actual):`Пройдено тестов: ${result.passedTests||0} из ${result.totalTests||0}. Проверь, соответствует ли решение всем требованиям задачи и работает ли оно в разных случаях.`}\n\nНеудачных попыток: ${a}${a>=MAX_FAILED_ATTEMPTS?'\n\n💡 Доступные подсказки уже открыты на странице.':'\n\nИсправь программу и проверь её снова.'}`);runButton.disabled=false;updateSubmitButton();updateHintButton(a)}
+async function runPython(){const t=currentTask();if(isLesson9NumberAnswer(t)){await submitLesson9NumberAnswer(t);return}if(t.lessonId===6&&t.title==="Задача 5. Измени начальное значение"){const fields=[['experimentI0','i0','0\n1\n2\n3\n4\n5\n6\n7\n8\n9'],['experimentI5','i5','5\n6\n7\n8\n9'],['experimentI10','i10','nothing']];const answers={};for(const [id,key] of fields)answers[key]=document.getElementById(id).value.trim();state.experimentAnswers=state.experimentAnswers||{};state.experimentAnswers[t.key]=answers;const empty=fields.filter(([id])=>!document.getElementById(id).value.trim());if(empty.length){saveState();showStatus('warning','Заполни результаты всех трёх экспериментов: i = 0, i = 5 и i = 10.');return}const norm=v=>v.toLowerCase().replace(/\s+/g,' ').trim();const ok0=norm(answers.i0)===norm(fields[0][2])||norm(answers.i0)===norm('0 1 2 3 4 5 6 7 8 9');const ok5=norm(answers.i5)===norm(fields[1][2])||norm(answers.i5)===norm('5 6 7 8 9');const ok10=['ничего не выведено','ничего','не выводится','нет вывода','пусто'].includes(norm(answers.i10));if(ok0&&ok5&&ok10){state.solved[t.key]=true;hideTaskHints(t);saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',sent.success?'🎉 Все три результата верны! Задача решена и сохранена.':'🎉 Все три результата верны! Задача решена, но серверное сохранение пока не подтверждено.');updateSubmitButton();return}else{recordTaskFailure(t);saveState();updateProgress(Number(state.attempts[t.key]||0));showStatus('error','Пока не все ответы верны. Сравни результаты с тремя запусками программы. Для i = 10 условие i < 10 ложно сразу, поэтому тело цикла не выполняется.');return}}if(t.lessonId===6&&t.title==="Задача 10. Что изменится при перестановке строк?"){const a=document.getElementById('task10VariantA').value.trim();const b=document.getElementById('task10VariantB').value.trim();const explanation=document.getElementById('task10Explanation').value.trim();state.task10Answers=state.task10Answers||{};state.task10Answers[t.key]={a,b,explanation};saveState();if(!a||!b||!explanation){showStatus('warning','Заполни оба поля с результатами и напиши объяснение.');return}const norm=v=>v.toLowerCase().replace(/[^0-9]+/g,' ').trim().replace(/\s+/g,' ');const correctA=norm(a)==='1 2 3 4 5';const correctB=norm(b)==='2 3 4 5 6';const exp=explanation.toLowerCase().replace(/ё/g,'е');const split=exp.search(/вариант\s*б|вариант б|варианте б|б:/);const partA=split>=0?exp.slice(0,split):exp;const partB=split>=0?exp.slice(split):'';const mentionsPrintA=/(вывод|печата|print)/i.test(partA);const mentionsIncreaseA=/(увелич|прибав|i\s*\+=\s*1|счетчик.*меня)/i.test(partA);const mentionsIncreaseB=/(увелич|прибав|i\s*\+=\s*1|счетчик.*меня)/i.test(partB);const mentionsPrintB=/(вывод|печата|print)/i.test(partB);const outputA=partA.search(/вывод|печата|print/i);const increaseA=partA.search(/увелич|прибав|i\s*\+=\s*1|счетчик/i);const increaseB=partB.search(/увелич|прибав|i\s*\+=\s*1|счетчик/i);const outputB=partB.search(/вывод|печата|print/i);const orderA=mentionsPrintA&&mentionsIncreaseA&&outputA>=0&&increaseA>outputA;const orderB=mentionsIncreaseB&&mentionsPrintB&&increaseB>=0&&outputB>increaseB;if(correctA&&correctB&&orderA&&orderB){state.solved[t.key]=true;hideTaskHints(t);state.codes[t.key]=`Вариант А: ${a}\nВариант Б: ${b}\nОбъяснение: ${explanation}`;saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',sent.success?'🎉 Всё верно! Оба результата и объяснение правильные. Задача решена и сохранена.':'🎉 Ответы верны! Задача решена, но серверное сохранение пока не подтверждено.');updateSubmitButton();return}else{recordTaskFailure(t);saveState();updateProgress(Number(state.attempts[t.key]||0));let message='Проверь ответы и объяснение.';if(!correctA||!correctB)message='Одна или обе последовательности чисел неверны. Проверь каждый вариант отдельно.';else message='Последовательности верны, но объяснение должно указать порядок команд в обоих вариантах: в А сначала выводится число, затем увеличивается i; в Б сначала увеличивается i, затем выводится число.';showStatus('error',message);return}}if(t.lessonId===6&&(t.title==="Задача 13. Сколько раз выполнится цикл?"||t.title==="Задача 7. Сколько раз напечатается сообщение?"||t.title==="Задача 8. Сколько раз напечатается сообщение?"||t.title==="Задача 9. Ровно N повторений")){const task7Count=t.title==="Задача 7. Сколько раз напечатается сообщение?";const task8Count=t.title==="Задача 8. Сколько раз напечатается сообщение?";const task9Count=t.title==="Задача 9. Ровно N повторений";const answer=String(document.getElementById('numericAnswer').value).trim();if(!answer){showStatus('warning','Введи ответ цифрами.');return}if(Number(answer)===(task7Count?0:task8Count?9:7)){state.solved[t.key]=true;hideTaskHints(t);state.codes[t.key]=answer;saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sent=await sendTaskResult(t);showStatus(sent.success?'success':'warning',task7Count?(sent.success?'🎉 Верно! Цикл не выполнится ни разу. Ответ сохранён.':'🎉 Верно! Цикл не выполнится ни разу.'):task8Count?(sent.success?'🎉 Верно! Сообщение напечатается 9 раз. Ответ сохранён.':'🎉 Верно! Сообщение напечатается 9 раз.'):(sent.success?'🎉 Верно! Программа напечатает Python! 7 раз. Ответ сохранён.':'🎉 Верно! Программа напечатает Python! 7 раз.'));runButton.disabled=false;return}else{recordTaskFailure(t);state.codes[t.key]=answer;saveState();updateProgress(Number(state.attempts[t.key]||0));showStatus('error',task7Count?'Пока неверно. Условие проверяется до выполнения тела цикла.':task8Count?'Пока неверно. Посчитай значения i, при которых условие i < 10 остаётся истинным.':'Пока неверно. Проверь, с какого значения начинается i и при каком значении условие i <= 11 ещё истинно.');return}}if(state.solved[t.key]||(t.legacyAliasKey&&taskCompletionConfirmed(t))){showStatus('success',t.legacyAliasKey&&taskCompletionConfirmed(t)?'Базовая игра уже подтверждена по задаче 5–13 занятия 5. Повторять её не нужно — переходи к следующему этапу.':'🎉 Эта задача уже решена.');return}const code=normalizeCode(editor.getValue());if(!code){showStatus('warning','Сначала напиши программу.');return}runButton.disabled=true;hintButton.disabled=true;runButton.textContent='⏳ Проверяем...';
+const checkingSession=authSession;
+const result=await checkTask(t,code);
+if(checkingSession!==authSession||currentTask()!==t||freeTerminalLesson!==null)return;
+if(normalizeCode(editor.getValue())!==code){showStatus('warning','Код изменился во время проверки. Проверь новую версию.');updateSubmitButton();return;}
+recordVerificationResult(t,result);passportCheckpoint(t,'verification',result,code);if(window.SolutionPassport)SolutionPassport.recordEvent({accountId:passportAccountId(),taskId:t.key,type:'verification_finished',metadata:{result:result.type,passedTests:result.passedTests||0,totalTests:result.totalTests||0}});if(result.type==='manual_review'){const review=await submitManualReview(t,code,result);if(review&&review.success){state.manualReviewStatus=state.manualReviewStatus||{};state.manualReviewStatus[t.key]={reviewId:String(review.reviewId||''),status:String(review.status||'Ожидает проверки'),comment:''};saveState();showStatus('warning','Для этой задачи нет однозначной автоматической проверки. Решение отправлено преподавателю и ждёт проверки. Следующая задача откроется после принятия решения.');}else{showStatus('warning','Автоматическая проверка не может подтвердить это решение, а отправить его преподавателю пока не удалось. Код сохранён на устройстве. Проверь соединение и повтори отправку проверки.');}runButton.disabled=false;updateSubmitButton();renderNav();return}if(result.type==='execution_error'){recordTaskFailure(t,result,code);showConsoleOutput(explainPythonError(result.error||'Неизвестная ошибка выполнения.').message,false);showStatus('error',`⚠️ Программа не смогла выполниться (${result.category||'runtime_error'}). Пройдено тестов: ${result.passedTests||0} из ${result.totalTests||0}. Неудачная попытка учтена. Прочитай объяснение в терминале, исправь код и попробуй снова.`);runButton.disabled=false;updateSubmitButton();updateHintButton(Number(state.attempts[t.key]||0));return}if(result.type==='success'){state.solved[t.key]=true;hideTaskHints(t);state.codes[t.key]=code;saveState();renderNav();updateProgress(Number(state.attempts[t.key]||0));renderRating();updateStats();const sendingSession=authSession;const sent=await sendTaskResult(t);if(authSession!==sendingSession||currentTask()!==t)return;if(sent.success){showStatus('success','🎉 Отлично! Все скрытые проверки пройдены.\n\nЗадача решена! Результат сохранён для преподавателя.\n\nТеперь оцени сложность задачи звёздочками.');}else if(sent.skipped){showStatus('success','🎉 Отлично! Все скрытые проверки пройдены.\n\nЗадача решена! Имя не указано, поэтому результат пока не отправлен преподавателю.\n\nТеперь оцени сложность задачи звёздочками.');}else{showStatus('warning',resultWarning(sent));}runButton.disabled=false;updateSubmitButton();return}if(!state.failedCodes[t.key])state.failedCodes[t.key]=[];state.failedCodes[t.key].push(code);recordTaskFailure(t,result,code);state.codes[t.key]=code;scheduleDraftSave(t);const a=state.attempts[t.key];saveState();updateProgress(a);scheduleDraftSave(t);showStatus(a>=MAX_FAILED_ATTEMPTS?'warning':'error',`❌ Программа выполнилась, но решение не прошло проверку.\n\n${result.feedback?result.feedback:result.expected!==undefined?explainWrongOutput(result.expected,result.actual):`Пройдено тестов: ${result.passedTests||0} из ${result.totalTests||0}. Проверь, соответствует ли решение всем требованиям задачи и работает ли оно в разных случаях.`}\n\nНеудачных попыток: ${a}${a>=MAX_FAILED_ATTEMPTS?'\n\n💡 Доступные подсказки уже открыты на странице.':'\n\nИсправь программу и проверь её снова.'}`);runButton.disabled=false;updateSubmitButton();updateHintButton(a)}
 function availableHintCount(t,a=Number(state.attempts[t.key]||0)){
   return Math.min(hintParts(t).length,Math.max(0,a-MAX_FAILED_ATTEMPTS+1));
 }
@@ -4866,10 +4964,20 @@ function quizBonusTotal(){return activeQuizQuestions.filter(q=>q.bonus).length}
 function quizScoreLabel(){if(activeQuizLesson===8)return `${quizState.score} / ${quizMainTotal()} баллов · бонус: ${quizState.bonusScore} / ${quizBonusTotal()}`;if(activeQuizLesson===11)return quizState.score+' / '+quizMainTotal()+' правильных';return quizState.score+' правильных'}
 function quizResultScoreLabel(result){if(Number(result.lesson)!==8)return `${result.score} / ${result.total}`;return `${result.score} / ${result.total} · бонус: ${Number(result.bonusScore||0)} / ${Number(result.bonusTotal||2)}`}
 function openQuiz(e,lessonId=5){if(!lessonIsVisibleForCurrentStudent(lessonId)){showStatus('warning','Преподаватель пока не открыл это занятие.');return;}closeTeacherDashboard();
-  activeQuizLesson=lessonId;activeQuizQuestions=lessonId===11?window.lesson11QuizQuestions:(lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions))));
+  closeMobileMenu();
+  window.closeTournament?.();
+  const lesson=getLesson(lessonId);
+  activeQuizLesson=lessonId;activeQuizQuestions=lesson.questions?shuffledReview(lesson):lessonId===11?window.lesson11QuizQuestions:(lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions))));
   const quizKicker=document.querySelector(".quiz-kicker");if(quizKicker)quizKicker.textContent=lessonId===11?"ЗАНЯТИЕ 11 · ЦИКЛ 1":(lessonId===1?"ЗАНЯТИЕ 1 · ТЕОРИЯ":(lessonId===6?"ЗАНЯТИЕ 6 · ПОВТОРЕНИЕ":(lessonId===7?"ЗАНЯТИЕ 7 · ПОВТОРЕНИЕ":(lessonId===8?"ЗАНЯТИЕ 8 · ПОВТОРЕНИЕ":"ЗАНЯТИЕ 5 · ПОВТОРЕНИЕ"))));
   const quizHeading=document.querySelector("#quizView .quiz-hero h2");if(quizHeading)quizHeading.textContent=lessonId===11?"Повторение: индексация строк":(lessonId===1?"Викторина по теории":"Повторение изученного");
   const quizIntro=document.querySelector("#quizView .quiz-hero p");if(quizIntro)quizIntro.textContent=lessonId===11?"Два вопроса по индексации и операциям над строками. Сначала попробуй предсказать результат, затем впиши его в поле.":(lessonId===1?"Проверь, как ты понял(а) print(), input(), переменные и правила именования.":(lessonId===6?"10 вопросов по условным операторам if, elif, else и вложенным условиям. Сначала выбери ответ самостоятельно, затем увидишь объяснение.":(lessonId===7?"11 вопросов по циклу while, условиям и обработке кода. После выбора ты увидишь объяснение правильного ответа.":(lessonId===8?"10 основных вопросов и 2 бонусных по input(), условиям, циклам, break, random и цифрам числа. Не запускай код — попробуй рассуждать самостоятельно.":"10 вопросов по материалам предыдущих занятий. Сначала выбери ответ самостоятельно, затем сразу увидишь результат и объяснение."))));
+  if(lesson.questions){
+    quizKicker.textContent=lesson.title.toUpperCase()+' · ПОВТОРЕНИЕ';
+    quizHeading.textContent=lesson.reviewTitle;
+    quizIntro.textContent=lesson.questions.length+' вопросов с разбором. '+(reviewComplete(lesson)?'Можно пройти ещё раз.':'Первая задача откроется только после повторения изученного. Ответь на все вопросы и нажми «Завершить повторение». Проходного балла нет.');
+  }
+  document.querySelector('.quiz-name-card').hidden=!!authSession;
+  document.querySelector('.quiz-teacher-card').hidden=authSession?.role!=='teacher'||!!lesson.questions;
   if(e){e.preventDefault();e.stopPropagation();}
   const quizView=document.getElementById('quizView');
   const taskView=document.getElementById('taskView');
@@ -4888,7 +4996,8 @@ function openQuiz(e,lessonId=5){if(!lessonIsVisibleForCurrentStudent(lessonId)){
   const teacherResults=document.getElementById('quizTeacherResults');
   if(teacherResults)teacherResults.hidden=true;
   const next=document.getElementById('quizNextButton');
-  if(next)next.hidden=false;
+  if(next){next.hidden=false;next.textContent='Следующий вопрос →';}
+  if(lesson.questions)resumeReview(lesson);
   renderQuizQuestion();
   requestAnimationFrame(()=>window.scrollTo(0,0));
 }
@@ -4900,7 +5009,9 @@ function closeQuiz(e){
   document.body.classList.remove('quiz-mode');
   if(quizView){quizView.style.display='none';quizView.setAttribute('aria-hidden','true');}
   if(topView)topView.style.display='';
-  if(taskView)taskView.style.display='';
+  const noTask=authSession?.role==='student'&&freeTerminalLesson===null&&!taskIsAvailable(currentTask());
+  if(taskView)taskView.style.display=noTask?'none':'';
+  if(noTask)loadTask();
 }
 function renderQuizQuestion(){
   const q=activeQuizQuestions[quizState.index];
@@ -4911,8 +5022,8 @@ function renderQuizQuestion(){
   document.getElementById('quizNextButton').disabled=true;
   document.getElementById('quizFinishButton').hidden=true;
   const area=document.getElementById('quizQuestionArea');
-  const letters=['A','B','C','D','E'];
-  const answerMarkup=q.type==='text'
+  const letters='ABCDEFG';
+  const answerMarkup=q.type==='text'||q.type==='number'
     ? '<div class="quiz-text-answer"><input id="quizTextAnswer" type="text" autocomplete="off" placeholder="Напишите ваш ответ здесь..."><button type="button" id="quizTextSubmit">Проверить</button></div>'
     : '<div class="quiz-options">'+q.options.map((opt,i)=>'<button class="quiz-option" data-option="'+i+'"><span class="quiz-option-letter">'+letters[i]+')</span><span>'+escapeHtml(opt)+'</span></button>').join('')+'</div>';
   area.innerHTML='<div class="quiz-question-card">'+
@@ -4922,6 +5033,7 @@ function renderQuizQuestion(){
     answerMarkup+
     '<div id="quizFeedback" class="quiz-feedback" hidden></div>'+
   '</div>';
+  if(q.comments||q.type==='number'){renderReviewAnswer(area,q);return;}
   if(q.type==='text'){
     const input=area.querySelector('#quizTextAnswer');
     const submit=area.querySelector('#quizTextSubmit');
@@ -4960,7 +5072,7 @@ function answerQuiz(choice){
 }
 function nextQuiz(){
   if(!quizState.answered)return;
-  if(quizState.index<activeQuizQuestions.length-1){quizState.index++;renderQuizQuestion();}
+  if(quizState.index<activeQuizQuestions.length-1){quizState.index++;renderQuizQuestion();window.scrollTo(0,0);}
   else finishQuiz();
 }
 
@@ -4979,16 +5091,36 @@ async function retryPendingQuizzes(session=authSession){
     try{
       const response=await authRequest({...item,token:session.token});
       if(!response||!response.success)throw new Error(response&&response.error||'Отправка не подтверждена');
+      if(item.reviewId&&response.reviewId!==item.reviewId)throw Error('Для сохранения повторения преподавателю нужно обновить Code.gs.');
+      if(item.reviewId&&session===authSession){
+        state.completedReviews=[...new Set([...(state.completedReviews||[]),item.reviewId])];
+        saveState();renderNav();
+        const lesson=lessons.find(l=>l.reviewId===item.reviewId);
+        if(lesson)showReviewNext(lesson);
+      }
       const current=readLocalJSON(key,[]).filter(x=>x.submissionId!==item.submissionId);
       localStorage.setItem(key,JSON.stringify(current));
-    }catch(error){console.warn('Викторина ожидает повторной отправки.',error);break;}
+    }catch(error){
+      const pending=readLocalJSON(key,[]);
+      const entry=pending.find(x=>x.submissionId===item.submissionId);
+      if(entry){entry.lastError=error.message;localStorage.setItem(key,JSON.stringify(pending));}
+      console.warn('Викторина ожидает повторной отправки.',error);
+    }
   }
   return readLocalJSON(key,[]).length;
 }
-window.addEventListener('online',()=>{retryPendingQuizzes();});
+window.addEventListener('online',()=>{retryPendingQuizzes();sendRatings(authSession);});
 
 async function finishQuiz(){
   if(quizState.finishing||quizState.finished)return;
+  const lesson=getLesson(activeQuizLesson);
+  if(lesson.questions&&(!quizState.answered||quizState.answers.length!==lesson.questions.length))return;
+  if(lesson.questions&&authSession?.role==='teacher'){
+    document.getElementById('quizResult').hidden=false;
+    document.getElementById('quizResult').textContent='Предпросмотр · '+quizState.score+' из '+lesson.questions.length+'. Результат преподавателя не отправляется.';
+    delete state.reviewDrafts[lesson.reviewId];saveState();quizState.finished=true;
+    document.getElementById('quizNextButton').hidden=true;return;
+  }
   const name=(authSession&&authSession.role==='student'?authSession.name:(document.getElementById('quizStudentName').value||'')).trim();
   if(!authSession||authSession.role!=='student'){showAuthScreen();showAuthMessage('Войди в аккаунт ученика, чтобы сохранить результат викторины.');return}
   quizState.name=name;
@@ -4997,8 +5129,8 @@ async function finishQuiz(){
   const finishingRunId=quizState.runId,finishingSession=authSession;
   try{
   const mainTotal=quizMainTotal(),bonusTotal=quizBonusTotal();
-  const result={name,score:quizState.score,total:mainTotal,bonusScore:quizState.bonusScore,bonusTotal,lesson:activeQuizLesson,date:new Date().toLocaleString('ru-RU'),answers:[...quizState.answers]};
-  const key='python_quiz_results_v1';
+  const result={name,order:lesson.questions?activeQuizQuestions.map(q=>q.id):undefined,score:quizState.score,total:mainTotal,bonusScore:quizState.bonusScore,bonusTotal,lesson:activeQuizLesson,date:new Date().toLocaleString('ru-RU'),answers:[...quizState.answers]};
+  const key=lesson.reviewId?'python_quiz_results_v1_'+finishingSession.accountId:'python_quiz_results_v1';
   const results=readLocalJSON(key,[]);
   results.push(result);
   localStorage.setItem(key,JSON.stringify(results.slice(-100)));
@@ -5010,7 +5142,7 @@ async function finishQuiz(){
     name:name,
     date:result.date,
     result:activeQuizLesson===8?`Занятие 8: ${quizState.score} / ${mainTotal} + ${quizState.bonusScore} бонуса`:`Занятие ${activeQuizLesson}: ${quizState.score} / ${activeQuizQuestions.length}`,
-    answers:quizState.answers.map((answer,index)=>{
+    answers:lesson.reviewId?[]:quizState.answers.map((answer,index)=>{
       const question=activeQuizQuestions[index];
       const letters=['A','B','C','D','E'];
       if(answer===undefined||answer===null)return '—';
@@ -5023,15 +5155,22 @@ async function finishQuiz(){
       return answer===question.correct ? `✓ ${selected}` : `✗ ${selected} → ${correct}`;
     })
   };
+  if(lesson.reviewId){
+    quizPayload.reviewId=lesson.reviewId;
+    quizPayload.responses=[];
+    activeQuizQuestions.forEach((q,i)=>quizPayload.responses[q.id-1]=reviewLabel(q,quizState.answers[i]));
+  }
   let sendStatus='Результат сохранён на этом устройстве.';
   try{
     queueQuiz(quizPayload,authSession);
+    if(lesson.reviewId){delete state.reviewDrafts[lesson.reviewId];saveState();}
     const remaining=await retryPendingQuizzes();
-    if(remaining)throw new Error('Результат ожидает отправки');
+    const waiting=readLocalJSON(quizQueueKey(finishingSession),[]).find(x=>x.submissionId===quizPayload.submissionId);
+    if(remaining&&waiting)throw new Error(waiting.lastError||'Результат ожидает отправки');
     sendStatus='Результат отправлен преподавателю.';
   }catch(error){
     console.error('Не удалось отправить результат в Google Таблицу:',error);
-    sendStatus='Результат сохранён на этом устройстве. Не удалось отправить его в таблицу.';
+    sendStatus='Результат сохранён на этом устройстве. '+error.message;
   }
 
   if(quizState.runId!==finishingRunId||!authSession||authSession.accountId!==finishingSession.accountId)return;
@@ -5039,23 +5178,26 @@ async function finishQuiz(){
   resultBox.hidden=false;
   const resultScore=activeQuizLesson===8?`${quizState.score} / ${mainTotal} · бонус: ${quizState.bonusScore} / ${bonusTotal}`:`${quizState.score} / ${activeQuizQuestions.length}`;
   resultBox.innerHTML=`<div class="quiz-result-score">${resultScore}</div><div class="quiz-result-text"><strong>${escapeHtml(name)}</strong>, викторина закончена.<br>${(activeQuizLesson===11?(quizState.score===2?'Отличный результат!':quizState.score===1?'Хорошо! Разбери ошибку и попробуй ещё раз.':'Ничего страшного — вернись к теории и попробуй ещё раз.'):(quizState.score>=9?'Отличный результат!':quizState.score>=7?'Хороший результат!':'Ничего страшного — ошибки можно разобрать и попробовать ещё раз.'))}<br><span style="display:inline-block;margin-top:8px;color:#596273;font-size:12px">${escapeHtml(sendStatus)}</span></div>`;
+  if(lesson.reviewId)resultBox.innerHTML='<div class="quiz-result-score">'+resultScore+'</div><p>Повторение завершено. '+escapeHtml(sendStatus)+'</p>';
   document.getElementById('quizQuestionArea').innerHTML='';
   document.getElementById('quizNextButton').hidden=true;
   document.getElementById('quizFinishButton').hidden=true;
   const pending=readLocalJSON(quizQueueKey(authSession),[]);
   if(pending.length){
     const retry=document.createElement('button');retry.className='quiz-teacher-button';retry.textContent='Повторить отправку';
-    retry.onclick=async()=>{retry.disabled=true;const left=await retryPendingQuizzes();retry.textContent=left?'Не отправлено — попробовать ещё раз':'Результаты отправлены преподавателю';retry.disabled=!left;};
+    retry.onclick=async()=>{retry.disabled=true;const left=await retryPendingQuizzes();retry.textContent=left?'Не отправлено — попробовать ещё раз':'Результаты отправлены преподавателю';retry.disabled=!left;
+      if(!left&&lesson.reviewId&&resultBox.querySelector('p'))resultBox.querySelector('p').textContent='Повторение завершено. Результат отправлен преподавателю.';};
     resultBox.appendChild(retry);
   }
   quizState.finished=true;
-  renderTeacherResults();
+  if(lesson.reviewId){renderNav();showReviewNext(lesson);}
+  else if(authSession.role==='teacher')renderTeacherResults();
   }finally{if(quizState.runId===finishingRunId)quizState.finishing=false;}
 }
 function renderTeacherResults(){
   const box=document.getElementById('quizTeacherResults');
   const allResults=readLocalJSON('python_quiz_results_v1',[]);
-  const results=(Number(activeQuizLesson)===12?allResults.filter(r=>Number(r.lesson)===12):allResults).slice().reverse();
+  const results=allResults.filter(r=>Number(r.lesson)===Number(activeQuizLesson)).slice().reverse();
   if(!results.length){box.innerHTML='<div class="quiz-teacher-subtitle">Пока никто не проходил викторину.</div>';return}
   box.innerHTML=results.map(r=>{
     const details=(r.answers||[]).map((a,i)=>{
@@ -5215,10 +5357,10 @@ async function checkGuess2Research(code){
 }
 
 function openModal(modal){if(!modal)return;modal.classList.add('show');document.body.classList.add('modal-open')}
-function closeModal(modal){if(!modal)return;modal.classList.remove('show');document.body.classList.remove('modal-open')}
+function closeModal(modal){if(!modal)return;delete modal.dataset.lesson;modal.classList.remove('show');document.body.classList.remove('modal-open')}
 function closeAllModals(){document.querySelectorAll('.modal.show').forEach(modal=>modal.classList.remove('show'));document.body.classList.remove('modal-open')}
-function openLessonTheory(id){if(!lessonIsVisibleForCurrentStudent(id))return;const l=getLesson(id);modalTitle.textContent=`${l.title} — теория`;modalBody.innerHTML='';if(id===2){const frame=document.createElement('iframe');frame.title='Интерактивная теория занятия 2: Цифры, числа и типы данных';frame.className='lesson2-theory-frame';frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals');frame.srcdoc=lesson2TheoryHtml.replace('</body>','<script>document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage("close-lesson-theory","*")});<\/script></body>');modalBody.appendChild(frame);theoryModal.classList.add('lesson2-theory-open')}else{theoryModal.classList.remove('lesson2-theory-open');l.theory.forEach(([h,p])=>{const b=document.createElement('div');b.className='theory-block';b.innerHTML=`<h4>${h}</h4><div>${p.replaceAll('`','')}</div>`;modalBody.appendChild(b)})}openModal(theoryModal)}
-theoryButton.onclick=()=>openLessonTheory(currentTask().lessonId);closeTheory.onclick=()=>closeModal(theoryModal);window.addEventListener('message',e=>{if(e.data==='close-lesson-theory')closeModal(theoryModal)});theoryModal.onclick=e=>{if(e.target===theoryModal)closeModal(theoryModal)};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllModals()}});interactiveRunButton.onclick=runInteractive;stopRunButton.onclick=stopInteractiveRun;runButton.onclick=runPython;hintButton.onclick=openHint;clearButton.onclick=clearCode;stdinInput.addEventListener('input',()=>{const t=currentTask();state.inputs[t.key]=stdinInput.value;saveState()});['experimentI0','experimentI5','experimentI10'].forEach((id,index)=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{const t=currentTask();state.experimentAnswers=state.experimentAnswers||{};state.experimentAnswers[t.key]=state.experimentAnswers[t.key]||{};state.experimentAnswers[t.key][['i0','i5','i10'][index]]=el.value;saveState()})});
+function openLessonTheory(id){if(!lessonIsVisibleForCurrentStudent(id))return;const l=getLesson(id);theoryModal.dataset.lesson=id;if(l.chapters){showChapters(l);return;}modalTitle.textContent=`${l.title} — теория`;modalBody.innerHTML='';if(id===2){const frame=document.createElement('iframe');frame.title='Интерактивная теория занятия 2: Цифры, числа и типы данных';frame.className='lesson2-theory-frame';frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals');frame.srcdoc=lesson2TheoryHtml.replace('</body>','<script>document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage("close-lesson-theory","*")});<\/script></body>');modalBody.appendChild(frame);theoryModal.classList.add('lesson2-theory-open')}else{theoryModal.classList.remove('lesson2-theory-open');l.theory.forEach(([h,p])=>{const b=document.createElement('div');b.className='theory-block';b.innerHTML=`<h4>${h}</h4><div>${p.replaceAll('`','')}</div>`;modalBody.appendChild(b)})}openModal(theoryModal)}
+theoryButton.onclick=()=>openLessonTheory(currentTask().lessonId);closeTheory.onclick=()=>closeModal(theoryModal);window.addEventListener('message',e=>{if(e.data==='close-lesson-theory')closeModal(theoryModal)});theoryModal.onclick=e=>{if(e.target===theoryModal)closeModal(theoryModal)};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllModals()}});interactiveRunButton.onclick=runInteractive;stopRunButton.onclick=()=>stopInteractiveRun(false);runButton.onclick=runPython;hintButton.onclick=openHint;clearButton.onclick=clearCode;stdinInput.addEventListener('input',()=>{const t=currentTask();state.inputs[freeTerminalLesson===null?t.key:'free-'+freeTerminalLesson]=stdinInput.value;saveState()});['experimentI0','experimentI5','experimentI10'].forEach((id,index)=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{const t=currentTask();state.experimentAnswers=state.experimentAnswers||{};state.experimentAnswers[t.key]=state.experimentAnswers[t.key]||{};state.experimentAnswers[t.key][['i0','i5','i10'][index]]=el.value;saveState()})});
 renderNav();loadTask();
 // Надёжное открытие викторины: обработчик работает даже после перерисовки меню.
 document.addEventListener('click',function(e){
@@ -5251,7 +5393,7 @@ document.addEventListener('click',function(e){
  function indentOf(line){return (line.match(/^\s*/)||[''])[0].replace(/\t/g,'    ').length;}
  function significant(i){while(i<lines.length&&(!lines[i].trim()||lines[i].trim().startsWith('#')))i++;return i;}
  function nextAtIndent(i,indent){for(let j=i;j<lines.length;j++){if(!lines[j].trim()||lines[j].trim().startsWith('#'))continue;/* A block ends at the first non-comment line whose indentation is the same as, or less than, its header. */if(indentOf(lines[j])<=indent)return j;}return lines.length;}
- function pyString(v){if(v&&typeof v==='object'&&v.__module)return '<модуль '+v.__module+'>';if(typeof v==='string')return v;if(v===true)return 'True';if(v===false)return 'False';if(v===null)return 'None';if(Array.isArray(v))return '['+v.map(pyString).join(', ')+']';return String(v);}
+ function pyString(v){if(v&&typeof v==='object'&&v.__module)return '<модуль '+v.__module+'>';if(typeof v==='string')return v;if(v===true)return 'True';if(v===false)return 'False';if(v===null)return 'None';if(Array.isArray(v))return '['+v.map(x=>typeof x==='string'?JSON.stringify(x):pyString(x)).join(', ')+']';return String(v);}
  function convertFloorDiv(src){
    let s=src,guard=0;
    while(s.indexOf('//')>=0&&guard++<100){
@@ -5367,7 +5509,37 @@ document.addEventListener('click',function(e){
  }
  function message(text,type){msgEl.textContent=text;msgEl.className='debug-message'+(type?' '+type:'');}
  function fail(err,line){errorLine=line;finished=true;waitingInput=null;markLine(line,true);message('Ошибка в строке '+(line+1)+': '+err,'error');render();}
- function reset(){lines=editor.getValue().replace(/\r/g,'').split('\n');pc=significant(0);vars={};output='';history=[];waitingInput=null;finished=false;active=true;currentLine=-1;errorLine=-1;steps=0;inputValues=[];inputCursor=0;loops=[];terminalLog=[];pendingPrintedLine=null;inputEl.value='';save();render();message(lines.length?'Отладка готова. Нажми «Вперёд», чтобы выполнить первую команду.':'Сначала напиши программу.');if(!lines.some(l=>l.trim()&&!l.trim().startsWith('#'))){finished=true;message('В редакторе пока нет кода.','error');}markLine(significant(0),false);render();}
+ // In guided list exercises use Skulpt's own indexing and slice semantics.
+ // Keep the existing debugger's timeline, loop controls and input UI.
+ function listMode(){return Number(freeTerminalLesson??currentTask().lessonId)===12;}
+ function listLines(lines){
+   // Fold multiline literals without changing editor line numbers.
+   for(let i=0;i<lines.length;i++){
+     if(!/=\s*\[/.test(lines[i]))continue;
+     let j=i;
+     while(!lines[i].includes(']')&&j+1<lines.length){
+       lines[i]=lines[i].replace(/#.*$/,'')+' '+lines[++j].trim();
+       lines[j]='';
+     }
+   }
+   return lines;
+ }
+ function listStep(command,answer){
+   const literal=x=>x===null?'None':typeof x==='boolean'?pyString(x):JSON.stringify(x);
+   const prefix=Object.entries(vars).map(([k,v])=>k+' = '+literal(v)).join('\n');
+   let printed='';
+   Sk.configure({__future__:Sk.python3,read:builtinRead,execLimit:1000,output:s=>printed+=s,
+     inputfun:()=>answer,inputfunTakesPrompt:true});
+   const mod=Sk.importMainWithBody('<debug>',false,prefix+'\n'+command,false);
+   const next={};
+   for(const [name,value] of Object.entries(mod.$d)){
+     if(!name.startsWith('__'))next[name]=Sk.ffi.remapToJs(value);
+   }
+   vars=next;
+   if(printed){output+=printed;pendingPrintedLine=printed.trimEnd();}
+ }
+
+ function reset(){lines=editor.getValue().replace(/\r/g,'').split('\n');if(listMode())lines=listLines(lines);pc=significant(0);vars={};output='';history=[];waitingInput=null;finished=false;active=true;currentLine=-1;errorLine=-1;steps=0;inputValues=[];inputCursor=0;loops=[];terminalLog=[];pendingPrintedLine=null;inputEl.value='';save();render();message(lines.length?'Отладка готова. Нажми «Вперёд», чтобы выполнить первую команду.':'Сначала напиши программу.');if(!lines.some(l=>l.trim()&&!l.trim().startsWith('#'))){finished=true;message('В редакторе пока нет кода.','error');}markLine(significant(0),false);render();}
  function skipFinishedChain(){let guard=0;while(pc<lines.length&&stepOrigin>=0&&stepOrigin<lines.length&&guard++<50){const lpc=loops.length?loops[loops.length-1]:null;if(lpc&&lpc.bodyEnd===pc)break;const raw=lines[pc];if(!/^(elif\b|else\s*:)/.test(raw.trim()))break;const ind=indentOf(raw);if(!(indentOf(lines[stepOrigin])>ind))break;let j=pc;for(;;){const end=findBlockEnd(j);const nx=findFollowingClause(end,ind);if(nx===null){pc=significant(end);break;}j=nx;}}}
   function setPC(n){pc=significant(n);skipFinishedChain();if(pc>=lines.length){const lpe=loops.length?loops[loops.length-1]:null;if(lpe&&lpe.bodyEnd>=lines.length)return;finished=true;waitingInput=null;currentLine=-1;return;}currentLine=pc;}
  function executeStep(){if(!active||finished||waitingInput)return;if(steps>=MAX_STEPS){finished=true;message('Остановлено: достигнут лимит '+MAX_STEPS+' шагов. Возможно, цикл не завершается.','error');render();return;}let i=significant(pc);if(i>=lines.length){const lp0=loops.length?loops[loops.length-1]:null;if(lp0&&lp0.bodyEnd>=lines.length){steps++;stepOrigin=lp0.line;setPC(lp0.line);render();markLine(currentLine,false);history.push(snapshot());return;}finished=true;currentLine=-1;render();return;}const raw=lines[i],t=raw.trim(),ind=indentOf(raw);currentLine=i;stepOrigin=i;steps++;
@@ -5398,6 +5570,12 @@ document.addEventListener('click',function(e){
     if(!lp.step||((lp.step>0&&lp.value>=lp.stop)||(lp.step<0&&lp.value<=lp.stop))){loops=loops.filter(x=>x!==lp);setPC(lp.bodyEnd);}else{vars[lp.name]=lp.value;setPC(i+1);message('Цикл for: '+lp.name+' = '+lp.value+'.');}
    }else if(/^break\s*$/.test(t)){const lp=loops.pop();if(!lp)throw Error('break используется вне цикла.');setPC(lp.bodyEnd);message('break — выход из цикла.');}
    else if(/^continue\s*$/.test(t)){const lp=loops[loops.length-1];if(!lp)throw Error('continue используется вне цикла.');setPC(lp.type==='while'?lp.line:lp.bodyEnd);message('continue — переход к следующему повторению.');}
+   else if(listMode()&&/^\w+\.append\s*\(.*\binput\s*\(/.test(t)){
+    waitingInput={line:i,name:t.split('.')[0],command:t};message('Введи следующее значение списка.');
+   }else if(listMode()&&!/\binput\s*\(/.test(t)&&/^(?:print\s*\(|del\s+|\w+\s*(?:\[|=|\.(?:append|extend)\s*\())/.test(t)){
+    listStep(t);
+    setPC(i+1);message(/^print/.test(t)?'Результат появился в терминале.':'Сравни значения до и после шага.');
+   }
    else if(/^print\s*\(/.test(t)){
     const inside=t.slice(t.indexOf('(')+1,t.lastIndexOf(')'));if(t.lastIndexOf(')')<0)throw Error('Проверь закрывающую скобку в print().');const args=inside.trim()?inside.split(/,(?![^\(]*\))/).map(x=>safeExpr(x)):[];pendingPrintedLine=(args.map(pyString).join(' '));output+=(pendingPrintedLine)+'\n';setPC(i+1);message('Команда print() добавила строку в вывод.')
    }else if(/\binput\s*\(/.test(t)){
@@ -5411,7 +5589,13 @@ document.addEventListener('click',function(e){
    if(steps>=MAX_STEPS&&!finished)message('Достигнут лимит шагов.');currentLine=i;pendingPrintedLine=null;render();if(i>=0)markLine(i,false);else clearMarks();history.push(snapshot());if(history.length>MAX_STEPS+2)history.shift();
   }catch(e){fail(e.message||String(e),i);history.push(snapshot());}
  }
- function submitInput(){if(!waitingInput)return;const val=inputEl.value;const w=waitingInput;try{let v=val;if(w.cast==='int'){if(!/^[+-]?\d+$/.test(val.trim()))throw Error('Для int(input()) введи целое число.');v=parseInt(val,10);}else if(w.cast==='float'){v=Number(val);if(!Number.isFinite(v))throw Error('Введи число.');}vars[w.name]=v;inputValues.push(val);inputCursor++;waitingInput=null;inputEl.value='';message('Ввод принят: '+w.name+' = '+pyString(v)+'. Нажми «Вперёд», чтобы продолжить.');render();history.push(snapshot());}catch(e){message(e.message,'error');}}
+ function submitInput(){if(!waitingInput)return;const val=inputEl.value;const w=waitingInput;try{
+   if(w.command){
+     listStep(w.command,val);
+     inputValues.push(val);inputCursor++;waitingInput=null;inputEl.value='';setPC(w.line+1);
+     message('Новое значение добавлено в список.');render();history.push(snapshot());return;
+   }
+   let v=val;if(w.cast==='int'){if(!/^[+-]?\d+$/.test(val.trim()))throw Error('Для int(input()) введи целое число.');v=parseInt(val,10);}else if(w.cast==='float'){v=Number(val);if(!Number.isFinite(v))throw Error('Введи число.');}vars[w.name]=v;inputValues.push(val);inputCursor++;waitingInput=null;inputEl.value='';message('Ввод принят: '+w.name+' = '+pyString(v)+'. Нажми «Вперёд», чтобы продолжить.');render();history.push(snapshot());}catch(e){message(e.message,'error');}}
  function back(){if(history.length<=1)return;history.pop();restore(history[history.length-1]);render();if(currentLine>=0)markLine(currentLine,errorLine>=0);else clearMarks();}
  function runToEnd(){let count=0;while(!finished&&!waitingInput&&count<MAX_STEPS){executeStep();count++;}if(!finished&&!waitingInput){finished=true;message('Остановлено по лимиту шагов: возможно, цикл бесконечный.','error');render();}}
  function openDebugger(){terminalSnapshot={text:terminalOutput.textContent,className:terminalOutput.className,consoleClass:terminal.className};panel.classList.add('open');openBtn.setAttribute('aria-expanded','true');openBtn.textContent='🐞 Скрыть отладку';editor.setOption('readOnly','nocursor');editor.refresh();reset();markLine(significant(0),false);panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
@@ -5592,6 +5776,7 @@ document.addEventListener('click',function(e){
    if(!keepPrevious)previousTaskKey=null;
  }
  if(button)button.addEventListener('click',()=>open('warmup'));back.addEventListener('click',()=>close(true));
+ window.closeTournament=()=>{if(document.body.classList.contains('lesson10-mode'))close(false);};
  window.verifyLesson10Task=async(taskId,code)=>{
    if(typeof authSession==='undefined'||!authSession||authSession.role!=='student')return {success:false,error:'Войди в аккаунт ученика, чтобы проверить и сохранить решение.'};
    const task=typeof allTasks!=='undefined'?allTasks.find(t=>Number(t.lessonId)===10&&Number(t.id)===Number(taskId)):null;

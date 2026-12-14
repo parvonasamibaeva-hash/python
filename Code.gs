@@ -147,7 +147,9 @@ function handleAction_(data) {
       const taskAccess=readTaskAccess_();
       const ownTaskAccess={};
       Object.keys(taskAccess).forEach(key=>{if(key.startsWith('student:'+session.accountId+':'))ownTaskAccess[key]=taskAccess[key]});
-      return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess};
+      const listsOpen=own['student:'+session.accountId+':12'] ?? own[group+':12'];
+      const reviews=listsOpen&&hasListReview_(session)?[LIST_REVIEW_ID]:[];
+      return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess,reviews};
     }
     requireRole_(session,'teacher');
     return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,access,taskAccess:readTaskAccess_()};
@@ -176,6 +178,10 @@ function handleAction_(data) {
     if (code.length < 8) throw new Error('Код преподавателя должен содержать не менее 8 символов.');
     PropertiesService.getScriptProperties().setProperty('TEACHER_CODE', code);
     return {success:true};
+  }
+  if(data.action==='rateTask'){
+    requireRole_(session,'student');
+    return rateTask_(data,session);
   }
   if (data.action === 'saveDraft') {
     requireRole_(session, 'student');
@@ -232,6 +238,27 @@ function handleAction_(data) {
   throw new Error('Неизвестная операция аккаунта.');
 }
 
+// The UI requests a rating after the successful submission has been acknowledged.
+function rateTask_(data,session){
+  const rating=Number(data.rating),lessonId=parseLessonNumber_(data.lesson);
+  if(!Number.isInteger(rating)||rating<1||rating>5||!lessonId)throw new Error('Некорректная оценка.');
+  assertStudentLessonAccess_(session,lessonId);
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TASKS_SHEET_NAME);
+    const rows=sheet.getDataRange().getValues(),h=rows[0].map(String);
+    for(let i=rows.length-1;i>0;i--){
+      const r=rows[i];
+      if(String(r[h.indexOf('ID аккаунта')])===session.accountId && r[h.indexOf('Занятие')]===data.lesson &&
+         Number(r[h.indexOf('№ задачи')])===Number(data.taskId) && r[h.indexOf('Результат')]==='Решена'){
+        sheet.getRange(i+1,h.indexOf('Сложность')+1,1,1).setValues([[rating]]);
+        SpreadsheetApp.flush();
+        return {success:true};
+      }
+    }
+    throw new Error('Подтверждённое решение не найдено.');
+  }finally{lock.releaseLock();}
+}
 function saveTask_(data) {
   const session = requireSession_(data.token);
   requireRole_(session, 'student');
@@ -396,25 +423,62 @@ function recordManualReviewCompletion_(reviewRow, reviewHeaders, reviewId) {
   SpreadsheetApp.flush();
 }
 
+
+// Store the review in the existing quiz sheet, in workbook order regardless of shuffle.
+const LIST_REVIEW_ID = 'lists-v1';
+const LIST_TASK_IDS = [4,5,6,7,8,9,10,18];
+const LIST_REVIEW_KEY = ['B','B','A','A','A','C','B','B','E','C','B','C','A','3','E','D','B','B','D','E','B','B','B','D','6','ABDEF','C'];
+function listReviewRecord_(data,session){
+  assertStudentLessonAccess_(session,12);
+  const responses=data.responses;
+  if(!data.submissionId || !Array.isArray(responses) || responses.length!==LIST_REVIEW_KEY.length)
+    throw new Error('Для открытия первой задачи ответь на все 27 вопросов.');
+  let score=0;
+  const counts=[4,6,4,7,5,4,3,2,7,7,5,4,6,0,5,5,5,5,7,6,5,4,4,5,0,7,4];
+  const answers=LIST_REVIEW_KEY.map((key,i)=>{
+    const value=responses[i], options='ABCDEFG'.slice(0,counts[i]);
+    if(typeof value!=='string'|| !value || (counts[i]===0 ? !/^[+-]?\d+(?:\.\d+)?$/.test(value) :
+       (i!==25 && value.length!==1) || !value.split('').every((ch,j)=>options.includes(ch)&&(!j||ch>value[j-1]))))
+      throw new Error('Проверь ответ на вопрос №'+(i+1)+'.');
+    if(counts[i]===0?Number(value)===Number(key):value===key){score++;return '✓ '+value;}
+    return '✗ '+value+' → '+key;
+  });
+  return {answers,result:'Занятие 12: '+score+' / '+answers.length};
+}
+function hasListReview_(session){
+  const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUIZ_SHEET_NAME);
+  if(!sheet || sheet.getLastRow()<2)return false;
+  const rows=sheet.getDataRange().getValues(),header=rows[0].map(String);
+  const account=header.indexOf('ID аккаунта'),review=header.indexOf('ID повторения');
+  return rows.slice(1).some(row=>String(row[account])===session.accountId && row[review]===LIST_REVIEW_ID);
+}
 function saveQuiz_(data) {
   const session = requireSession_(data.token);
   requireRole_(session, 'student');
+  const lists=data.reviewId===LIST_REVIEW_ID;
+  if(data.reviewId&&!lists)throw new Error('Неизвестное повторение.');
   const lock=LockService.getScriptLock();lock.waitLock(20000);
   try{
+    if(lists)Object.assign(data,listReviewRecord_(data,session));
     const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUIZ_SHEET_NAME);
     if(!sheet)throw new Error('Лист «Лист1» не найден.');
     const answers=Array.isArray(data.answers)?data.answers:[];
     if(answers.length>100)throw new Error('Слишком много ответов.');
-    ensureHeaders_(sheet,QUIZ_HEADERS.concat(Array.from({length:Math.max(0,answers.length-10)},(_,i)=>'Вопрос '+(i+11))));
+    ensureHeaders_(sheet,QUIZ_HEADERS.concat(lists?['ID повторения']:[],Array.from({length:Math.max(0,answers.length-10)},(_,i)=>'Вопрос '+(i+11))));
     const values=sheet.getDataRange().getValues(),headers=values[0].map(String);
     const id=String(data.submissionId||'').slice(0,100);
     const idCol=headers.indexOf('ID отправки'),accountCol=headers.indexOf('ID аккаунта');
-    if(id&&values.slice(1).some(r=>String(r[idCol])===id&&String(r[accountCol])===session.accountId))return {success:true,type:'quiz',duplicate:true};
+    const duplicate=id&&values.slice(1).find(r=>String(r[idCol])===id&&String(r[accountCol])===session.accountId);
+    if(duplicate){
+      if(lists&&duplicate[headers.indexOf('ID повторения')]!==LIST_REVIEW_ID)throw new Error('Этот номер отправки уже занят.');
+      return {success:true,type:'quiz',duplicate:true,reviewId:lists?LIST_REVIEW_ID:undefined};
+    }
     const record={'Имя':session.name,'Дата':data.date||new Date(),'Результат':data.result||'','ID аккаунта':session.accountId,'ID отправки':id};
+    if(lists)record['ID повторения']=LIST_REVIEW_ID;
     for(let i=0;i<Math.max(10,answers.length);i++)record['Вопрос '+(i+1)]=answers[i]==null?'—':String(answers[i]);
     sheet.appendRow(headers.map(h=>sheetText_(record[h]===undefined?'':record[h])));
     SpreadsheetApp.flush();
-    return {success:true,type:'quiz'};
+    return {success:true,type:'quiz',reviewId:lists?LIST_REVIEW_ID:undefined};
   }finally{lock.releaseLock();}
 }
 
@@ -521,6 +585,11 @@ function assertStudentLessonAccess_(session,lessonId) {
 function taskPrerequisiteGroups_(lessonId,taskId) {
   const lesson=Number(lessonId),task=Number(taskId);
   // The retired IDs 5-13, 8-14 and 8-15 are not prerequisites.
+  if(lesson===12){
+    const index=LIST_TASK_IDS.indexOf(task);
+    if(index<0)throw new Error('Задачи с таким номером нет в занятии 12.');
+    return [LIST_TASK_IDS.slice(0,index).filter(id=>id!==18).map(taskId=>({lessonId:12,taskId}))];
+  }
   if(lesson===5&&task===14)return [[{lessonId:5,taskId:12}]];
   if(lesson===8&&task===10)return [[]];
   if(lesson===10&&task===4)return [[{lessonId:10,taskId:2}]];
@@ -531,7 +600,7 @@ function taskPrerequisiteGroups_(lessonId,taskId) {
 function assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues) {
   if(Number(lessonId)===8&&LESSON8_ALL_TASKS_OPEN)return;
   const groups=taskPrerequisiteGroups_(lessonId,taskId);
-  if(!groups.length||groups.some(group=>!group.length))return;
+  if(Number(lessonId)!==12&&(!groups.length||groups.some(group=>!group.length)))return;
   const grants=readTaskAccess_();
   const override=grants[taskAccessKey_(session.accountId,lessonId,taskId)];
   if(override&&override.open===true)return;
@@ -553,6 +622,10 @@ function assertPreviousTaskCompleted_(session,lessonId,taskId,taskValues) {
         completed.add(String(row['Занятие'])+'::'+Number(row['№ задачи']));
       }
     }
+  }
+  if(Number(lessonId)===12){
+    if(completed.has('Занятие 12::'+Number(taskId)))return;
+    if(!hasListReview_(session))throw new Error('Сначала пройди повторение изученного и дождись сохранения результата.');
   }
   const allowed=groups.some(group=>group.every(required=>completed.has('Занятие '+required.lessonId+'::'+required.taskId)));
   if(!allowed){
@@ -594,6 +667,7 @@ function setTaskAccess_(data,session){
   const all=data.action==='setLessonTaskAccess';
   const lessonId=Number(data.lessonId),taskId=all?'*':Number(data.taskId),studentId=String(data.studentId||'').trim();
   if(!Number.isInteger(lessonId)||lessonId<1||lessonId>COURSE_MAX_LESSON_NUMBER||(!all&&(!Number.isInteger(taskId)||taskId<1))||!studentId)throw new Error('Укажи ученика, занятие и задачу.');
+  if(lessonId===12&&!all)taskPrerequisiteGroups_(lessonId,taskId);
   if(data.open!==true&&data.open!==null)throw new Error('Некорректное состояние ручного доступа.');
   if(!findAccountById_(studentId))throw new Error('Ученик не найден.');
   const lock=LockService.getScriptLock();lock.waitLock(20000);
@@ -667,9 +741,11 @@ function hash_(value) {
 function ensureHeaders_(sheet, headers) {
   if (!sheet) throw new Error('Не найден лист для сохранения данных.');
   const width = Math.max(sheet.getLastColumn(), headers.length);
+  if(sheet.getMaxColumns && width>sheet.getMaxColumns())sheet.insertColumnsAfter(sheet.getMaxColumns(),width-sheet.getMaxColumns());
   const current = sheet.getRange(1,1,1,width).getValues()[0];
   const merged = current.slice();
   headers.forEach(h => { if (!merged.includes(h)) { const empty = merged.findIndex(v => !v); if (empty >= 0) merged[empty] = h; else merged.push(h); } });
+  if(sheet.getMaxColumns && merged.length>sheet.getMaxColumns())sheet.insertColumnsAfter(sheet.getMaxColumns(),merged.length-sheet.getMaxColumns());
   if(merged.some((h,i)=>h!==current[i]))sheet.getRange(1,1,1,merged.length).setValues([merged]);
 }
 function migrateLegacyRows_(name, accountId) {
