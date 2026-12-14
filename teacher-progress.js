@@ -52,7 +52,10 @@ const TeacherProgress=(()=>{
         state[group][key][field]=value[field];
       }
     }
-    if(typeof value.code==='string'&&answerField({key})==='practiceAnswers')restoreAnswer({key},value.code);
+    if(answerField({key})==='practiceAnswers'&&typeof value.code==='string'){
+      const source=value.code||(value.solution?.includes('# Ответы: ')?value.solution:'');
+      restoreAnswer({key},source);
+    }
     if(value.solution&&value.solution!==value.code){
       window.SolutionPassport?.saveVersion({accountId:passportAccountId(),taskId:key,code:value.solution,reason:'verification',label:'Проверенное решение'});
     }

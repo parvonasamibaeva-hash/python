@@ -48,6 +48,16 @@ try:
     for key in ["2-13","2-14","2-17","2-19","2-20","11-1","11-2","11-10","11-11","11-12","11-13"]:
         example=t.evaluate("key=>allTasks.find(t=>t.key===key).tests[0].expected",key)
         assert check(key,"print("+repr(example)+")")["type"]!="success",key
+    pick(t, "2-9")
+    for i, v in enumerate(["int", "float", "str", "str", "float"]):
+        t.locator("#answerFields select").nth(i).select_option(v)
+    t.click("#runButton")
+    t.wait_for_function("document.getElementById('status').innerText.includes('сохранены')")
+    other_teacher = new("t")
+    pick(other_teacher, "2-9")
+    assert other_teacher.locator("#answerFields select").nth(1).input_value() == "float"
+    assert other_teacher.is_disabled("#runButton")
+    other_teacher.close()
     pick(a, "2-9")
     assert a.is_hidden("#editorWrap")
     for i, v in enumerate(["int", "int", "str", "str", "float"]):

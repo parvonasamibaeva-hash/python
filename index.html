@@ -769,7 +769,7 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css?v=20261214r4">
-<script src="teacher-progress.js?v=2"></script>
+<script src="teacher-progress.js?v=3"></script>
 <script src="checker.js?v=20261214r4"></script>
 <script src="lists-lesson.js?v=23"></script>
 <script src="course-activities.js?v=24"></script><script src="passport.js?v=20261214r4"></script><script src="teacherReports.js?v=20261214r4"></script><script>
@@ -5081,7 +5081,7 @@ function updateProgress(a){
 const draftTimers={};
 // Keep the checked answers together with the program, including on offline retries.
 function answerField(t){
-  if(t.answerOnly||['6-6','6-14','6-15','6-16'].includes(t.key))return 'practiceAnswers';
+  if(['2-9','2-10','6-6','6-14','6-15','6-16'].includes(t.key))return 'practiceAnswers';
   return t.key==='6-5'?'experimentAnswers':t.key==='6-7'?'task10Answers':null;
 }
 function answerSnapshot(t){
