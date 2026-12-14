@@ -58,3 +58,55 @@ body.modal-open #mobileMenuToggle {visibility:hidden}
 #lessonNav .lesson-summary::after {content:attr(data-progress);color:#aff0dd;font-variant-numeric:tabular-nums}
 #lessonNav .lesson-summary:is(:hover,:focus-visible) {background:#35556e}
 #lessonNav :is(.task-button,.defer-task,details) {scroll-margin-top:46px}
+
+/* Shared task workspace. Long Python output scrolls inside its own example. */
+#taskView .card,#taskView .io-block,#taskView .editor-wrap,#taskView .test-data {
+  min-width:0;max-width:100%;overflow-wrap:anywhere
+}
+#taskView .test-data,#taskView pre,#taskView .test-code {overflow-x:auto;max-width:100%}
+#taskView .test-table {width:100%;min-width:0;table-layout:fixed}
+#taskView .test-table th,#taskView .test-table td {white-space:normal;padding:9px 6px}
+#taskView .test-table :is(td,th):last-child {display:none}
+#taskView .test-table .test-number {width:34px}
+#taskView .test-table th.test-number {font-size:0}
+#taskView .test-table th.test-number:before {content:'№';font-size:12px}
+#taskView .test-table .test-code {display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+#taskView .test-use {white-space:normal;max-width:100%}
+#taskView summary {cursor:pointer;font-weight:600;color:#3b4e82}
+#taskView details[open] summary {margin-bottom:10px}
+#taskView.answer-only:not(.practice-mode) :is(#debugOpenButton,.small,#passportCard,.io-block,#editorWrap,#interactiveRunButton,#clearButton),
+#taskView.practice-mode #answerFields {display:none!important}
+#answerFields label {display:grid;grid-template-columns: minmax(75px,1fr) 3fr;gap:8px;align-items:center;margin:10px 0}
+#answerFields :is(input,select) {min-width:0;padding:10px;border:1px solid #c9d4e5;border-radius:8px;background:white;font:inherit}
+#draftStatus:not(:empty) {display:block;font-size:13px;margin:10px 0;color:#465781}
+#draftStatus pre {max-height:200px;background:#edf2fa;padding:10px}
+#draftStatus button,#desktopMenu {border:1px solid #dce3f2;color:#304476;background:#fff;padding:7px 12px;cursor:pointer;border-radius:8px;margin:4px}
+#desktopMenu {display:none}
+@media(min-width:701px){
+  body.sidebar-hidden #lessonSidebar {display:none!important}
+  #desktopMenu {display:block;margin:0 0 12px}
+  #mainApp>.main {min-width:0}
+}
+@media(min-width:1100px){
+  #mainApp>.main {padding:20px}
+  #mainApp .top,#taskView:not(.practice-mode) {max-width:1480px;margin:0 auto 16px}
+  #taskView:not(.practice-mode) {display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:14px;align-items:start}
+  #taskView:not(.practice-mode)>.card {grid-column:1;width:100%;margin:0;padding:17px}
+  #taskView:not(.practice-mode)>#editorCard {grid-column:2;grid-row:1/span 4;position:sticky;top:12px}
+  #taskView .test-table .test-number {display:none}
+}
+@media(max-width:700px){
+  #taskView>.card {padding:14px;width:100%;margin-bottom:12px}
+  #taskView .test-table .test-number {display:none}
+  #taskView .test-table :is(td,th) {font-size:13px}
+  #taskView .test-code {font-size:12px}
+  #taskView .test-data {max-width:100%;overflow-x:auto}
+  #taskView .CodeMirror {width:100%}
+  #taskView .problem,#taskView .theory {font-size:14px;line-height:1.55}
+}
+
+#taskView #stdinInput {height:60px;min-height:48px}
+#taskView .card[hidden] {display:none!important}
+#taskView .io-subtitle {line-height:1.45}
+#taskView .test-table[hidden] {display:none}
+#taskView #editorCard .actions {gap:8px}

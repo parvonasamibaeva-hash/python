@@ -5,10 +5,11 @@ function server(){
   const sheets={};
   function sheet(name,rows=[[]]){
     let capacity=26;
-    return sheets[name]={rows,getMaxColumns:()=>capacity,insertColumnsAfter:(i,n)=>{capacity+=n;},getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),
+    return sheets[name]={rows,setFrozenRows(){},getMaxColumns:()=>capacity,insertColumnsAfter:(i,n)=>{capacity+=n;},getDataRange:()=>({getValues:()=>rows.map(r=>r.slice())}),
       getLastRow:()=>rows.length,getLastColumn:()=>rows[0].length,
       getRange:(row,col,n,width)=>({
         getValues:()=>[Array.from({length:width},(_,i)=>rows[row-1][col-1+i]??'')],
+        setValue:v=>{rows[row-1][col-1]=v;},
         setValues:batch=>batch.forEach((values,i)=>{
           if(col-1+values.length>capacity)throw Error('Insufficient columns');
           (rows[row-1+i] ||= []).splice(col-1,values.length,...values);

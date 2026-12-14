@@ -23,7 +23,7 @@
   function latestByTask(rows) {
     const map = new Map();
     (rows || []).forEach((row, index) => {
-      const key = `${row.name || 'Без имени'}::${row.taskId || ''}`;
+      const key = `${row.accountId || row.name || 'Без имени'}::${row.lesson || ''}::${row.taskId || ''}`;
       if (!map.has(key)) map.set(key, { row, orderKnown: timestamp(row) !== null, sourceIndex: index });
       else {
         const selected = chooseLatest(map.get(key).row, row);
@@ -45,7 +45,7 @@
     const to = f.to ? Date.parse(`${f.to}T23:59:59`) : null;
     return (rows || []).filter(row => {
       if (f.lessonId !== undefined && f.lessonId !== '' && row.lesson && String(row.lesson) !== `Занятие ${f.lessonId}`) return false;
-      if (f.student && row.name !== f.student) return false;
+      if (f.student && (row.accountId || row.name) !== f.student) return false;
       if (f.taskId && String(row.taskId) !== String(f.taskId)) return false;
       const time = timestamp(row);
       if (from !== null && (time === null || time < from)) return false;

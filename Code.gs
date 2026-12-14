@@ -98,6 +98,18 @@ function handleAction_(data) {
     return {success:true, session:createSession_({role:'student', accountId:account.id, name:account.name, login:account.login, group:account.group || 'individual'})};
   }
   const session = requireSession_(data.token);
+  if(data.action==='getLesson10Warmup'){
+    requireRole_(session,'student');
+    assertStudentLessonAccess_(session,10);
+    const row=quizRecords_(10,session.accountId).find(r=>r.id==='lesson10-warmup-v1:'+session.accountId);
+    return {success:true,found:!!row,answers:row?row.answers.slice(0,4):[]};
+  }
+  if(data.action==='getQuizResults'){
+    requireRole_(session,'teacher');
+    const lesson=Number(data.lesson);
+    if(!Number.isInteger(lesson)||lesson<1||lesson>COURSE_MAX_LESSON_NUMBER)throw Error('Неизвестное занятие.');
+    return {success:true,results:quizRecords_(lesson).reverse().map(({name,date,result,answers,accountId})=>({name,date,result,answers,accountId}))};
+  }
   if (data.action === 'syncTeacherProgress') return syncTeacherProgress_(session,data);
   if (data.action === 'whoami') return {success:true, session:Object.assign({token:data.token, expiresIn:SESSION_TTL_SECONDS}, session)};
   if (data.action === 'createStudent') {
@@ -151,6 +163,8 @@ function handleAction_(data) {
       const listsOpen=own['student:'+session.accountId+':12'] ?? own[group+':12'];
       const progress=listsOpen && listReviewProgress_(session);
       const reviews=progress?[LIST_REVIEW_ID]:[];
+      if((own['student:'+session.accountId+':11']??own[group+':11']) &&
+          quizRecords_(11,session.accountId).some(r=>/\/\s*2\s*$/.test(r.result)))reviews.push('strings-v1');
       const deferredListTasks=progress?progress.deferred:[];
       return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess,reviews,deferredListTasks};
     }
@@ -236,7 +250,13 @@ function handleAction_(data) {
   }
   if (data.action === 'getStudentTasksForTeacher') {
     requireRole_(session, 'teacher');
-    return {success:true, tasks:readTaskObjects_().filter(r => String(r['ID аккаунта'] || '') === String(data.studentId || ''))};
+    const account=findAccountById_(String(data.studentId||''));
+    if(!account)throw Error('Ученик не найден.');
+    const access=readLessonAccess_(),opened=[];
+    for(let i=1;i<=COURSE_MAX_LESSON_NUMBER;i++){
+      if(access['student:'+account.id+':'+i]??access[(account.group||'individual')+':'+i])opened.push(i);
+    }
+    return {success:true,opened,tasks:readTaskObjects_().filter(r => String(r['ID аккаунта'] || '') === account.id)};
   }
   if (data.action === 'getTeacherTasks') {
     requireRole_(session, 'teacher');
@@ -486,6 +506,19 @@ function deferListTask_(data,session){
     return {success:true,deferredListTasks:deferred};
   }finally{lock.releaseLock();}
 }
+function quizRecords_(lesson,accountId){
+  const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(QUIZ_SHEET_NAME);
+  if(!sheet||sheet.getLastRow()<2)return [];
+  const [header,...rows]=sheet.getDataRange().getValues();
+  const get=(r,h)=>String(r[header.indexOf(h)]??'');
+  const prefix=new RegExp('^Занятие '+lesson+'(?:\\s|:)');
+  const questions=header.filter(h=>/^Вопрос \d+$/.test(h)).sort((a,b)=>parseInt(a.slice(7))-parseInt(b.slice(7)));
+  return rows.filter(r=>(!accountId||get(r,'ID аккаунта')===accountId)&&prefix.test(get(r,'Результат'))).map(r=>({
+    accountId:get(r,'ID аккаунта'),id:get(r,'ID отправки'),name:get(r,'Имя'),date:get(r,'Дата'),
+    result:get(r,'Результат'),answers:questions.map(h=>get(r,h))
+  }));
+}
+
 function saveQuiz_(data) {
   const session = requireSession_(data.token);
   requireRole_(session, 'student');
@@ -503,6 +536,24 @@ function saveQuiz_(data) {
     const id=String(data.submissionId||'').slice(0,100);
     const idCol=headers.indexOf('ID отправки'),accountCol=headers.indexOf('ID аккаунта');
     const duplicate=id&&values.slice(1).find(r=>String(r[idCol])===id&&String(r[accountCol])===session.accountId);
+    if(id.startsWith('lesson10-warmup-v1:')){
+      if(lists||id!=='lesson10-warmup-v1:'+session.accountId||answers.length!==4||
+        !answers.every(v=>typeof v==='string'&&v.length<500)||!Number.isFinite(Date.parse(data.date))||
+        !/^Занятие 10 — разминка:/.test(data.result))throw Error('Проверь ответы разминки.');
+      assertStudentLessonAccess_(session,10);
+      // A warmup is a single evolving record. Ignore stale partial snapshots.
+      const fields={'Имя':session.name,'Дата':data.date,'Результат':data.result,'ID аккаунта':session.accountId,'ID отправки':id};
+      if(duplicate&&new Date(duplicate[headers.indexOf('Дата')]).getTime()>Date.parse(data.date))
+        return {success:false,error:'Есть более новая разминка. Обнови ответы.',stale:true};
+      answers.forEach((v,i)=>{fields['Вопрос '+(i+1)]=v;});
+      if(duplicate&&answers.some((v,i)=>!v&&duplicate[headers.indexOf('Вопрос '+(i+1))]))
+        return {success:false,error:'На другом устройстве заполнено больше ответов. Ответь на все четыре вопроса.'};
+      const row=headers.map((h,i)=>sheetText_(fields[h]??(duplicate?duplicate[i]:'')));
+      if(duplicate)sheet.getRange(values.indexOf(duplicate)+1,1,1,row.length).setValues([row]);
+      else sheet.appendRow(row);
+      SpreadsheetApp.flush();
+      return {success:true,type:'quiz',warmup:true,updated:!!duplicate};
+    }
     if(duplicate){
       if(lists&&duplicate[headers.indexOf('ID повторения')]!==LIST_REVIEW_ID)throw new Error('Этот номер отправки уже занят.');
       return {success:true,type:'quiz',duplicate:true,reviewId:lists?LIST_REVIEW_ID:undefined};
@@ -543,6 +594,9 @@ function saveDraft_(data,session){
     const values=sheet.getDataRange().getValues(),headers=values[0].map(String);
     const idx=values.findIndex((r,i)=>i>0&&String(r[headers.indexOf('ID аккаунта')])===session.accountId&&String(r[headers.indexOf('Занятие')])===lesson&&String(r[headers.indexOf('№ задачи')])===String(taskId));
     const old=idx>0?values[idx]:[];
+    const current=String(old[headers.indexOf('Код')]??'');
+    if(typeof data.baseCode==='string'&&data.baseCode!==current&&code!==current)
+      return {success:false,conflict:true,remoteCode:current,error:'Черновик изменён на другом устройстве.'};
     const failed=Math.max(0,Number(old[headers.indexOf('Неудачных проверок')])||0,Math.floor(Number(data.failed)||0));
     const record={'ID аккаунта':session.accountId,'Имя':session.name,'Занятие':lesson,'№ задачи':String(taskId),'Код':code,'Неудачных проверок':failed,'Обновлено':new Date()};
     const row=headers.map((h,i)=>sheetText_(Object.prototype.hasOwnProperty.call(record,h)?record[h]:(old[i]||'')));

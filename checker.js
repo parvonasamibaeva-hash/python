@@ -195,5 +195,111 @@
     return {type:'success',category:'all_tests_passed',totalTests,passedTests};
   }
 
-  root.PythonTaskChecker = { VERSION, checkLists, errorCategory, normalizeOutput, normalizeComparableOutput, run };
+  function configurePractice(tasks,phoneOutput) {
+    const byKey=Object.fromEntries(tasks.map(t=>[t.key,t]));
+    function extra(id,inputs,expected){
+      const t=byKey['2-'+id];
+      t.exampleCount=1;
+      for(const input of inputs)t.tests.push({input,expected:expected(...input)});
+    }
+    extra(13,[['Аня','14'],['Лев','17'],['Маша','9']],(name,n)=>'Привет, '+name+'! Через год тебе будет '+(+n+1)+' лет.');
+    extra(14,[['Мяч','120','1'],['Ручка','5','11'],['Книга','25','3']],(name,c,n)=>
+      'Товар: '+name+'\nЦена: '+c+'\nКоличество: '+n+'\nИтого: '+c*n);
+    extra(17,[['10000'],['90909'],['24016']],s=>'Первая цифра: '+s[0]+'\nСредняя цифра: '+s[2]+'\nПоследняя цифра: '+s[4]);
+    extra(19,[['999100'],['450450'],['101999']],s=>{
+      const a=Number(s.slice(0,3)),b=Number(s.slice(3));
+      return 'Первая часть: '+a+'\nВторая часть: '+b+'\nСумма: '+(a+b)+'\nРазность: '+(a-b)+'\nПроизведение: '+a*b;
+    });
+    extra(20,[['Мяч','20.5','3','0'],['Линейка','4.25','2','2.25'],['Сок','9.5','1','5']],(name,c,n,d)=>
+      'Товар: '+name+'\nТовары: '+c*n+'\nДоставка: '+d+'\nИтого: '+(c*n+Number(d)));
+    for(const key of ['4-14','5-10']){
+      const t=byKey[key];
+      t.tests=[['50','50'],['60','55']].map(input=>({input,expected:phoneOutput(...input.map(Number))}));
+      t.problem+='\n\nВводи минуты и количество SMS по одному числу в строке. Сохрани подписи и порядок строк из примеров. Строку для каждого вида перерасхода выводи только при превышении лимита.';
+    }
+    for(const t of tasks.filter(t=>t.lessonId===6)){
+      // The persisted number is also the prerequisite order. Never move a saved solution.
+      t.title=t.title.replace(/^Задача \d+\./,'Задача '+t.id+'.');
+    }
+    for(const key of ['2-9','2-10']){
+      Object.assign(byKey[key],{starter:'',tests:[],answerOnly:true,examples:'Заполни все поля и нажми «Проверить решение».'});
+    }
+    byKey['6-6'].problem='Начни с i = 0. На каждом шаге программа выводит i, затем увеличивает его на 1. Предскажи вывод для каждого условия. Запиши числа через пробел и проверь прогноз в терминале.';
+    byKey['6-16'].problem+='\nВыводи Python! на каждой итерации с новой строки.';
+    const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i+1));
+    const numbers=(id,inputs,fn)=>{
+      const t=byKey['6-'+id];
+      t.tests=inputs.map(n=>({input:n===null?[]:[String(n)],expected:fn(n).join('\n')}));
+      t.exampleCount=1;t.checker='loop';
+    };
+    numbers(11,[null],()=>[45]);
+    numbers(12,[null],()=>seq(10,i=>seq(10,j=>i*j).join(' ')));
+    numbers(13,[null],()=>[500500]);
+    for(const id of [11,13])byKey['6-'+id].problem+='\nДля проверки выведи только сумму исходной последовательности. Пояснения запиши в комментариях и обсуди с преподавателем.';
+    for(const id of [17,19]){
+      const pass='programmingisthebest',t=byKey['6-'+id];
+      t.checker='loop';t.exampleCount=1;
+      t.tests=[[pass],['ошибка',pass],['','Programmingisthebest','123',pass]].map(input=>({input,expected:''}));
+      t.problem+='\nВажно остановиться сразу после правильного пароля. Текст сообщений не проверяется.';
+    }
+    const videos=byKey['6-18'];
+    videos.tests=[['Космос','Мой фильм'],[],['Стоп','стоп!','3','3']].map(names=>({input:[...names,'стоп'],expected:names.join('\n')}));
+    videos.exampleCount=1;videos.checker='loop';
+    numbers(23,[80457,4,5,99044,123456789],n=>String(n).split('').reverse().filter(c=>+c>4));
+    numbers(24,[null],()=>seq(11,i=>(i-1)*10+' '+(32+(i-1)*18)));
+    numbers(25,[7,1,0,13],n=>seq(10,i=>n*i));
+    numbers(26,[6,1,2,7,27],n=>{
+      const out=[];
+      while(n!==1){n=n%2?3*n+1:n/2;out.push(n)}
+      return out;
+    });
+    for(const id of [23,26])byKey['6-'+id].problem+='\nЕсли выводить нечего, оставь вывод пустым.';
+  }
+
+  async function checkPractice(task,code,runTest,sk){
+    const isString=task.lessonId===11,id=task.id,totalTests=isString?2:task.tests.length;
+    let passedTests=0;
+    const fail=feedback=>({type:'wrong_answer',feedback,category:'wrong_output',totalTests,passedTests});
+    for(const test of task.tests){
+      const r=await runTest(code,test.input);
+      if(!r.ok)return {type:'execution_error',category:errorCategory(r.error),error:r.error,totalTests,passedTests};
+      let output=normalizeComparableOutput(r.output),expected=normalizeComparableOutput(test.expected);
+      if(!isString){
+        if(test.input.length&&r.inputsUsed!==test.input.length)return fail('Проверь, сколько раз вызывается input() и когда завершается цикл.');
+        if([17,19].includes(id)){passedTests++;continue}
+        if(id===12||id===25)output=output.replace(/-?\d+\s*[*xх×·]\s*\d+\s*=\s*/gi,'');
+        if(id===24)output=output.replace(/°?[СCFЦФ]|->|→|[:=|]/gi,' ');
+        if(id!==18){
+          output=output.trim().replace(/\s+/g,' ');
+          expected=expected.trim().replace(/\s+/g,' ');
+        }
+      }
+      if(output!==expected)return {...fail(''),actual:r.output,expected:test.expected};
+      passedTests++;
+    }
+    let kinds;
+    try{kinds=listPlan(sk,code,task).kinds}catch{return {type:'manual_review',category:'syntax_analysis'}}
+    if(isString){
+      const slice=id>2;
+      if(!kinds.has(slice?'Slice':'Index'))return fail(slice?'Используй срез с двоеточием.':'Обратись к символу по индексу.');
+      const original='In 2010, someone paid 10k Bitcoin for two pizzas.';
+      const variant=Array.from(original,(_,i)=>String.fromCharCode(65+i%26)).join('');
+      if(!code.includes(original))return {type:'manual_review',category:'alternative_string_source'};
+      const expected={1:variant[7],2:variant[original.indexOf('w')],10:variant.slice(0,12),11:variant.slice(-9),
+        12:Array.from(variant).filter((_,i)=>!(i%7)).join(''),13:Array.from(variant).reverse().join('')}[id];
+      const changed=await runTest(code.replaceAll(original,variant),[]);
+      if(!changed.ok||normalizeOutput(changed.output)!==expected){
+        if(/\.r?(?:find|index)\s*\(/.test(code))return {type:'manual_review',category:'dynamic_index'};
+        return fail('Получи результат из исходной строки по позиции. Проверь индекс или границы среза.');
+      }
+      passedTests++;
+    }else{
+      if([13,17,19].includes(id)&&!kinds.has('While'))return fail('Используй цикл while.');
+      if(id===17&&!kinds.has('Break'))return fail('Для выхода из цикла используй break.');
+      if(id===19&&kinds.has('Break'))return fail('Заверши цикл с помощью условия while без break.');
+    }
+    return {type:'success',category:'all_tests_passed',totalTests,passedTests};
+  }
+
+  root.PythonTaskChecker = { configurePractice,checkPractice,VERSION, checkLists, errorCategory, normalizeOutput, normalizeComparableOutput, run };
 })(typeof window === 'undefined' ? globalThis : window);

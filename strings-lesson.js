@@ -344,6 +344,7 @@
       task.order = index + 1;
       task.diagnostics = {};
       task.key = LESSON_ID + '-' + task.id;
+      if ([1,2,10,11,12,13].includes(task.id)) task.checker='string_position';
       allTasks.push(task);
     });
   }
@@ -378,6 +379,7 @@
         cachedProgress = {};
       }
     }
+    if (authSession?.role === 'student' && state.completedReviews?.includes('strings-v1')) cachedProgress.quizDone = true;
     return cachedProgress;
   }
 
@@ -879,8 +881,10 @@
   const baseFinishQuiz = finishQuiz;
   window.finishQuiz = async function () {
     const stringsQuiz = Number(activeQuizLesson) === LESSON_ID;
+    const session = authSession;
     await baseFinishQuiz.apply(this, arguments);
-    if (stringsQuiz && quizState.finished) {
+    if (session === authSession && stringsQuiz && quizState.finished &&
+        (session?.role === 'teacher' || state.completedReviews?.includes('strings-v1'))) {
       const p = getProgress();
       p.quizDone = true;
       p.quizScore = Number(quizState.score) || 0;

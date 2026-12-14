@@ -207,6 +207,7 @@ try:
     l.locator(".task-button").first.click()
     assert a.evaluate("editor.getValue()") == bad
     edit(a, "print(0)")
+    a.click("#versionHistory summary")
     a.locator("[data-passport-version]").first.click()
     assert a.evaluate("editor.getValue()") == bad.strip()
 

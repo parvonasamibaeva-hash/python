@@ -26,6 +26,8 @@ const TeacherProgress=(()=>{
       if(state.teacherSolutions[key]!==undefined)value.solution=state.teacherSolutions[key];
     }
     if(typeof state.codes[key]==='string')value.code=state.codes[key];
+    // Keep typed predictions in the existing code field for older deployments.
+    if(Object.keys(state.practiceAnswers?.[key]||{}).length)value.code=answerSnapshot({key});
     if(state.ratings[key])value.rating=Number(state.ratings[key]);
     if(state.attempts[key])value.attempts=Number(state.attempts[key]);
     for(const [group,fields] of Object.entries(extraFields)){
@@ -50,6 +52,7 @@ const TeacherProgress=(()=>{
         state[group][key][field]=value[field];
       }
     }
+    if(typeof value.code==='string'&&answerField({key})==='practiceAnswers')restoreAnswer({key},value.code);
     if(value.solution&&value.solution!==value.code){
       window.SolutionPassport?.saveVersion({accountId:passportAccountId(),taskId:key,code:value.solution,reason:'verification',label:'Проверенное решение'});
     }
@@ -216,7 +219,7 @@ const TeacherProgress=(()=>{
     const ctx=active;
     if(!live(ctx))return {success:false,error:'Войдите как преподаватель.'};
     const key=task.key;
-    if(state.solved[key]&&typeof state.codes[key]==='string')state.teacherSolutions[key]=state.codes[key];
+    if(state.solved[key]&&(typeof state.codes[key]==='string'||answerField(task)))state.teacherSolutions[key]=answerSnapshot(task);
     saveState();
     const expected=state.teacherSolutions[key];
     const ok=await sync(ctx);
