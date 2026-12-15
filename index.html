@@ -563,7 +563,8 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
 <button id="teacherSync" type="button" hidden title="Обменяться изменениями с сервером">Синхронизация…</button>
 <dialog id="teacherVersions" aria-label="Сравнить версии решения"></dialog>
 <span id="accessNotice" role="status" hidden></span>
-<button type="button" class="teacher-dashboard-action" id="refreshAccess" hidden>Обновить доступ</button><button type="button" id="logoutButton">Выйти</button></div><div class="app" id="mainApp"><button type="button" class="mobile-menu-backdrop" id="mobileMenuBackdrop" aria-label="Закрыть меню занятий" hidden></button><aside class="sidebar" id="lessonSidebar"><button type="button" id="mobileMenuClose" class="mobile-menu-close">✕ Закрыть меню</button><h1>Маршрутные листы</h1><div class="teacher-name">Педагог Самибаева Парвона Мансуровна</div><p class="sidebar-subtitle">Python · теория · задачи · практика</p><div class="result-card"><div class="result-title">Мой результат</div><div class="result-number" id="solvedCount">0 / —</div><div id="pastDifficulty" hidden><div class="result-small" id="hardestTask"></div><details class="hardest-details"><summary>Посмотреть список сложных задач</summary><div id="hardestList"></div></details></div></div><button type="button" class="student-dashboard-button" id="studentDashboardButton">👨‍🎓 Кабинет ученика</button><button type="button" class="teacher-dashboard-button" id="teacherDashboardButton">👩‍🏫 Кабинет преподавателя</button><div id="lessonNav"></div></aside><main class="main"><button type="button" id="desktopMenu" aria-controls="lessonSidebar" aria-expanded="true">Скрыть меню</button><button type="button" id="mobileMenuToggle" class="mobile-menu-toggle" aria-expanded="false" aria-controls="lessonSidebar">☰ Меню занятий</button><div class="top"><span class="badge" id="lessonBadge">ЗАНЯТИЕ 2</span><h2 id="taskTitle"></h2><p class="description" id="taskShort"></p></div><div id="taskView"><section class="card"><h3>Условие</h3><div class="problem" id="taskProblem"></div><div class="task-image-wrap" id="taskImageWrap" hidden><img id="taskImage" class="task-image" alt=""></div></section><section class="card"><h3>Небольшая теория</h3><div class="theory" id="taskTheory"></div><div class="actions"><button class="action theory-button" id="theoryButton">📖 Открыть всю теорию занятия</button></div></section><section class="card"><h3>Тестовые данные</h3><div class="test-data" id="taskExamples"></div></section><section class="card" id="passportCard"><details id="versionHistory"><summary>История решения</summary><p class="passport-intro">Здесь сохраняются запуски программы, чтобы видеть, как менялось решение.</p><div id="passportContent"></div></details></section><section class="card" id="editorCard"><h3>Напишите программу</h3><div id="answerFields" hidden></div><div id="numericAnswerWrap" hidden style="margin:12px 0 16px"><label for="numericAnswer" style="display:block;font-weight:700;margin-bottom:8px">Твой ответ — введи только число</label><div class="numeric-answer-note" style="margin:0 0 10px;padding:10px 12px;background:#f3f5ff;border-left:3px solid #5268df;border-radius:8px;font-size:14px;line-height:1.5;color:#344054">💡 <b>Что такое итерация?</b> Итерация — это одно повторение цикла: каждый раз, когда цикл выполняет команды внутри себя, происходит одна итерация.</div><input id="numericAnswer" type="number" inputmode="numeric" enterkeyhint="done" step="1" style="width:100%;max-width:360px;padding:13px;border:1px solid #cfd5e1;border-radius:10px;font-size:18px" placeholder="Введите свой ответ в виде числа"></div><div class="editor-wrap" id="editorWrap"><textarea id="code"></textarea></div><div class="io-block"><div class="io-title">Терминал программы</div><div class="io-subtitle">Ввод для input() можно подготовить заранее или ввести во время запуска.</div><textarea class="stdin-input" id="stdinInput" spellcheck="false" autocapitalize="none" autocorrect="off" inputmode="text" enterkeyhint="enter" aria-label="Входные данные программы" placeholder="По одному значению в строке"></textarea><div class="result-label"><span>Результат запуска</span><button type="button" class="action stop-run" id="stopRunButton" hidden>■ Остановить</button></div><div class="console show" id="console"><div class="console-head">Терминал программы</div><div class="console-output empty" id="consoleOutput">Здесь появится результат работы программы.</div><div class="terminal-input-row" id="terminalInputRow" hidden><input id="terminalInput" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" inputmode="text" enterkeyhint="enter" aria-label="Ввод для программы" placeholder="Введи ответ и нажми Enter"><button type="button" id="terminalEnterButton">Enter ↵</button><button type="button" id="terminalContinueButton" hidden>Продолжить ▶</button></div><div class="terminal-status-line" id="terminalStatusLine" hidden></div></div></div><div class="debug-launch-row"><button type="button" class="action debug-launch" id="debugOpenButton">🐞 Отладка по шагам</button></div>
+<button type="button" id="askTeacher" hidden>Позвать преподавателя</button>
+<button type="button" class="teacher-dashboard-action" id="refreshAccess" hidden>Обновить доступ</button><button type="button" id="logoutButton">Выйти</button></div><div class="app" id="mainApp"><button type="button" class="mobile-menu-backdrop" id="mobileMenuBackdrop" aria-label="Закрыть меню занятий" hidden></button><aside class="sidebar" id="lessonSidebar"><button type="button" id="mobileMenuClose" class="mobile-menu-close">✕ Закрыть меню</button><h1>Занятия Python</h1><div class="teacher-name">Педагог Самибаева Парвона Мансуровна</div><div class="result-card"><div class="result-title">Мой результат</div><div class="result-number" id="solvedCount">0 / —</div><div id="pastDifficulty" hidden><div class="result-small" id="hardestTask"></div><details class="hardest-details"><summary>Посмотреть список сложных задач</summary><div id="hardestList"></div></details></div></div><button type="button" class="student-dashboard-button" id="studentDashboardButton">Кабинет ученика</button><button type="button" class="teacher-dashboard-button" id="teacherDashboardButton">Кабинет преподавателя</button><button type="button" id="resumeCourse" hidden>Продолжить занятие</button><div id="lessonNav"></div></aside><main class="main"><button type="button" id="desktopMenu" aria-controls="lessonSidebar" aria-expanded="true">Скрыть меню</button><button type="button" id="mobileMenuToggle" class="mobile-menu-toggle" aria-expanded="false" aria-controls="lessonSidebar">☰ Меню занятий</button><div class="top"><span class="badge" id="lessonBadge">ЗАНЯТИЕ 2</span><h2 id="taskTitle"></h2><p class="description" id="taskShort"></p></div><div id="taskView"><section class="card"><h3>Условие</h3><div class="problem" id="taskProblem"></div><div class="task-image-wrap" id="taskImageWrap" hidden><img id="taskImage" class="task-image" alt=""></div></section><section class="card"><h3>Небольшая теория</h3><div class="theory" id="taskTheory"></div><div class="actions"><button class="action theory-button" id="theoryButton">📖 Открыть всю теорию занятия</button></div></section><section class="card"><h3>Тестовые данные</h3><div class="test-data" id="taskExamples"></div></section><section class="card" id="passportCard"><details id="versionHistory"><summary>История решения</summary><p class="passport-intro">Здесь сохраняются запуски программы, чтобы видеть, как менялось решение.</p><div id="passportContent"></div></details></section><section class="card" id="editorCard"><h3>Напишите программу</h3><div id="answerFields" hidden></div><div id="numericAnswerWrap" hidden style="margin:12px 0 16px"><label for="numericAnswer" style="display:block;font-weight:700;margin-bottom:8px">Твой ответ — введи только число</label><div class="numeric-answer-note" style="margin:0 0 10px;padding:10px 12px;background:#f3f5ff;border-left:3px solid #5268df;border-radius:8px;font-size:14px;line-height:1.5;color:#344054">💡 <b>Что такое итерация?</b> Итерация — это одно повторение цикла: каждый раз, когда цикл выполняет команды внутри себя, происходит одна итерация.</div><input id="numericAnswer" type="number" inputmode="numeric" enterkeyhint="done" step="1" style="width:100%;max-width:360px;padding:13px;border:1px solid #cfd5e1;border-radius:10px;font-size:18px" placeholder="Введите свой ответ в виде числа"></div><div class="editor-wrap" id="editorWrap"><textarea id="code"></textarea></div><div class="io-block"><div class="io-title">Терминал программы</div><div class="io-subtitle">Ввод для input() можно подготовить заранее или ввести во время запуска.</div><textarea class="stdin-input" id="stdinInput" spellcheck="false" autocapitalize="none" autocorrect="off" inputmode="text" enterkeyhint="enter" aria-label="Входные данные программы" placeholder="По одному значению в строке"></textarea><div class="result-label"><span>Результат запуска</span><button type="button" class="action stop-run" id="stopRunButton" hidden>■ Остановить</button></div><div class="console show" id="console"><div class="console-head">Терминал программы</div><div class="console-output empty" id="consoleOutput">Здесь появится результат работы программы.</div><div class="terminal-input-row" id="terminalInputRow" hidden><input id="terminalInput" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" inputmode="text" enterkeyhint="enter" aria-label="Ввод для программы" placeholder="Введи ответ и нажми Enter"><button type="button" id="terminalEnterButton">Enter ↵</button><button type="button" id="terminalContinueButton" hidden>Продолжить ▶</button></div><div class="terminal-status-line" id="terminalStatusLine" hidden></div></div></div><div class="debug-launch-row"><button type="button" class="action debug-launch" id="debugOpenButton">🐞 Отладка по шагам</button></div>
 <div class="debug-panel" id="debugPanel" aria-live="polite"><div class="debug-head"><div><div class="debug-title">Пошаговая отладка</div><div style="font-size:11px;color:#c2cbe0;margin-top:4px">Один шаг — одна команда или проверка условия</div></div><button type="button" class="debug-close" id="debugCloseButton">Закрыть ×</button></div><div class="debug-controls"><button type="button" id="debugBackButton" class="secondary" disabled>← Назад</button><button type="button" id="debugNextButton" disabled>Вперёд →</button><button type="button" id="debugRestartButton" class="secondary">↻ Сначала</button><button type="button" id="debugEndButton" class="secondary" disabled>В конец »</button></div><div class="debug-layout"><div class="debug-card"><h4>Текущие значения переменных</h4><div class="debug-vars" id="debugVars"><span class="empty">После первого шага здесь появятся значения.</span></div><h4>Вывод программы</h4><div class="debug-mini-output" id="debugOutput">Вывод появится во время отладки.</div><div class="debug-input-row" id="debugInputRow" hidden><input id="debugInput" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" inputmode="text" enterkeyhint="enter" placeholder="Введи значение input() и нажми Enter"><button id="debugInputSubmit" type="button">Ввести</button></div></div><div class="debug-card"><h4>Состояние программы</h4><div class="debug-vars" id="debugStateText">Нажми «Сначала», чтобы подготовить код к пошаговому выполнению.</div><h4>Подсказка</h4><div class="debug-message" id="debugMessage">Поддерживаются базовые переменные, вычисления, print(), input(), if/elif/else, while и for range(). Если конструкция не поддерживается, отладчик сообщит об этом.</div></div></div></div><div id="task10AnswerWrap" hidden style="margin:16px 0;padding:16px;background:#f7f8fc;border:1px solid #dce2f0;border-radius:12px"><h3 style="margin:0 0 8px">Сравни результаты двух вариантов</h3><p style="margin:0 0 12px;line-height:1.5">Введи числа, которые выводит каждый вариант, через пробел. Затем объясни, в каком порядке выполняются команды.</p><label for="task10VariantA" style="display:block;font-weight:700;margin:10px 0 5px">Вариант А — что будет выведено?</label><input id="task10VariantA" type="text" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #cfd5e1;border-radius:10px;font-size:16px" placeholder="Введи последовательность чисел"><label for="task10VariantB" style="display:block;font-weight:700;margin:12px 0 5px">Вариант Б — что будет выведено?</label><input id="task10VariantB" type="text" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #cfd5e1;border-radius:10px;font-size:16px" placeholder="Введи последовательность чисел"><label for="task10Explanation" style="display:block;font-weight:700;margin:12px 0 5px">Объясни, почему результаты отличаются</label><textarea id="task10Explanation" rows="4" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #cfd5e1;border-radius:10px;font:inherit" placeholder="Напиши, когда в каждом варианте выводится i и когда увеличивается счётчик."></textarea><p style="margin:10px 0 0;color:#596579;font-size:13px">Задача засчитается, если оба результата верны и объяснение показывает правильный порядок команд.</p></div><div id="experimentAnswerWrap" hidden style="margin:16px 0;padding:16px;background:#f7f8fc;border:1px solid #dce2f0;border-radius:12px"><h3 style="margin:0 0 8px">Запиши результаты трёх экспериментов</h3><p style="margin:0 0 12px;line-height:1.5">Измени начальное значение <code>i</code> в редакторе и запускай программу отдельно для каждого варианта. После каждого запуска запиши сюда, что вывелось. Если ничего не вывелось, напиши <b>ничего не выведено</b>.</p><label for="experimentI0" style="display:block;font-weight:700;margin:10px 0 5px">1. При i = 0</label><textarea id="experimentI0" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd5e1;border-radius:8px" placeholder="Запиши результат запуска"></textarea><label for="experimentI5" style="display:block;font-weight:700;margin:10px 0 5px">2. При i = 5</label><textarea id="experimentI5" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd5e1;border-radius:8px" placeholder="Запиши результат запуска"></textarea><label for="experimentI10" style="display:block;font-weight:700;margin:10px 0 5px">3. При i = 10</label><textarea id="experimentI10" rows="2" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfd5e1;border-radius:8px" placeholder="Запиши результат запуска"></textarea><p style="margin:10px 0 0;color:#596579;font-size:13px">Задача засчитается только после заполнения всех трёх полей правильными результатами.</p></div><div class="actions"><button class="action interactive-run" id="interactiveRunButton" title="Ctrl+Enter">▶ Запустить код</button><button class="action run" id="runButton">Проверить решение</button><button class="action hint" id="hintButton" disabled>💡 Подсказка</button><button class="action clear" id="clearButton">Очистить</button></div><div class="status" id="status"></div><div class="sync-line" id="draftStatus" aria-live="polite"></div><div class="sync-line" id="syncLine"></div><div class="task-bottom-panel attempt-panel"><div class="attempt-head"><span class="attempt-title">Проверка решения</span><span class="attempt-value" id="progress">Неудачных проверок: 0</span></div><div class="attempt-bar"><div class="attempt-fill" id="attemptFill"></div></div></div><div class="hint-box" id="hintBox"></div><details class="small"><summary>Как пользоваться терминалом</summary>Кнопка «Запустить код» запускает программу в терминале. Если программа вызывает input(), введи ответ и нажми Enter, затем «Продолжить». Ожидание ввода не ограничено по времени. Кнопка «Очистить» очищает только терминал. Кнопка «Проверить решение» проверяет программу отдельно от запуска.</details></section></div>
 <section id="teacherDashboardView" class="teacher-dashboard-view" aria-hidden="true">
   <div class="teacher-dashboard-shell">
@@ -573,6 +574,17 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
         <h2 class="teacher-dashboard-overview-title">Кабинет преподавателя</h2>
         <p class="teacher-dashboard-overview-subtitle">Выбери занятие, чтобы посмотреть статистику группы и прогресс учеников.</p>
       </div>
+      <details id="classroomPanel" class="classroom">
+        <summary>Идёт занятие <span id="queueCount"></span></summary>
+        <div class="room-controls">
+          <label>Группа <select id="roomGroup"><option value="">Все группы</option><option value="thursday">Четверг</option><option value="individual">Индивидуальные</option></select></label>
+          <label>Занятие <select id="roomLesson"><option value="">Все открытые</option></select></label>
+          <button type="button" id="roomRefresh">Обновить</button>
+        </div>
+        <p id="roomState" role="status"></p>
+        <div id="roomQueue"></div>
+        <div id="roomRoster"></div>
+      </details>
       <section class="account-manager" id="accountManager" hidden>
         <h3>Управление аккаунтами учеников</h3>
         <div class="student-dashboard-note">Создай аккаунт и передай ребёнку логин и одноразово показанный код доступа. Код можно сбросить, прогресс при этом сохранится.</div>
@@ -753,7 +765,7 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
     </div>
   </div>
 </section>
-</main></div><div class="modal" id="theoryModal"><div class="modal-card"><div class="modal-head"><h3 id="modalTitle">Теория</h3><button class="close" id="closeTheory">×</button></div><div id="modalBody"></div></div></div><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css"><div class="auth-overlay" id="authOverlay" hidden>
+</main></div><div class="modal" id="theoryModal"><div class="modal-card"><div class="modal-head"><h3 id="modalTitle">Теория</h3><button type="button" id="askInTheory" hidden>Помощь</button><button class="close" id="closeTheory">×</button></div><div id="modalBody"></div></div></div><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css"><div class="auth-overlay" id="authOverlay" hidden>
   <div class="auth-card">
     <h1 class="auth-brand">Python-класс</h1>
     <p class="auth-subtitle">Войди в свой аккаунт, чтобы видеть личный прогресс и сохранённые решения.</p>
@@ -769,10 +781,28 @@ body.auth-required #mainApp { visibility:hidden !important; pointer-events:none 
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script><script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script><link rel="stylesheet" href="course-activities.css?v=20261214r4">
+<dialog id="helpDialog" class="classroom" aria-labelledby="helpTitle">
+  <button type="button" id="closeHelp" aria-label="Закрыть">×</button>
+  <h2 id="helpTitle">Связаться с преподавателем</h2>
+  <div id="myRequests"></div>
+  <form id="requestForm">
+    <p id="requestPoint"></p>
+    <label>Что случилось?
+      <select id="requestKind"><option value="help">Позвать преподавателя</option><option value="bug">Сообщить об ошибке</option></select>
+    </label>
+    <label id="requestPrompt" for="requestText">На каком шаге нужна помощь? Можно оставить пустым.</label>
+    <textarea id="requestText" rows="3" maxlength="500"></textarea>
+    <p>Преподаватель увидит твоё имя, место в занятии и сообщение. Код программы не отправляется.</p>
+    <button id="submitRequest" type="submit">Позвать преподавателя</button>
+  </form>
+  <p id="helpStatus" role="status"></p>
+</dialog>
+<link rel="stylesheet" href="classroom.css?v=1">
+<script src="classroom.js?v=1"></script>
 <script src="teacher-progress.js?v=3"></script>
 <script src="checker.js?v=20261214r4"></script>
 <script src="lists-lesson.js?v=23"></script>
-<script src="course-activities.js?v=24"></script><script src="passport.js?v=20261214r4"></script><script src="teacherReports.js?v=20261214r4"></script><script>
+<script src="course-activities.js?v=25"></script><script src="passport.js?v=20261214r4"></script><script src="teacherReports.js?v=20261214r4"></script><script>
 function readLocalJSON(key,fallback=null){
   try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
   catch(error){console.warn('Не удалось прочитать локальные данные:',key,error);return fallback;}
@@ -820,6 +850,7 @@ function setAuthMode(mode){authMode=mode;document.getElementById('studentLoginTa
 function applyAuthSession(session){refreshAccess.hidden=session.role!=='student';showAccessNotice('');if(session.role==='student')setTimeout(()=>{retryPendingQuizzes(session);if(typeof window.retryLesson10Warmup==='function')window.retryLesson10Warmup(session);if(typeof window.retryLesson10CodeDrafts==='function')window.retryLesson10CodeDrafts(session)},0);document.body.classList.remove('auth-required','auth-checking');authSession=session;localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(session));document.getElementById('authOverlay').hidden=true;document.getElementById('sessionBar').hidden=false;document.getElementById('sessionLabel').textContent=session.role==='teacher'?'Вы вошли как преподаватель':`Ученик: ${session.name} · ${session.login}`;document.getElementById('teacherDashboardButton').hidden=session.role!=='teacher';document.getElementById('studentDashboardButton').hidden=session.role!=='student';document.getElementById('accountManager').hidden=session.role!=='teacher';if(session.role==='teacher'&&!document.getElementById('changeTeacherCodeButton'))document.getElementById('accountManager').insertAdjacentHTML('beforeend','<button type="button" class="teacher-dashboard-action" id="changeTeacherCodeButton" style="margin-top:12px">🔐 Изменить код преподавателя</button>');const changeBtn=document.getElementById('changeTeacherCodeButton');if(changeBtn)changeBtn.onclick=changeTeacherAccessCode;if(session.role==='student'){setStudentName(session.name);document.getElementById('studentNameInput').value=session.name;}else{document.getElementById('studentNameInput').value='';} }
 function showAuthScreen(){document.body.classList.remove('auth-checking');document.body.classList.add('auth-required');document.getElementById('authOverlay').hidden=false;document.getElementById('sessionBar').hidden=true;document.getElementById('teacherDashboardButton').hidden=true;document.getElementById('studentDashboardButton').hidden=true;}
 function logoutAccount(){
+  window.Classroom?.reset();
   TeacherProgress.flush();
   TeacherProgress.detach();
   window.resetTournamentFrame?.();
@@ -835,7 +866,7 @@ function logoutAccount(){
 document.getElementById('studentLoginTab').onclick=()=>setAuthMode('student');document.getElementById('teacherLoginTab').onclick=()=>setAuthMode('teacher');document.getElementById('logoutButton').onclick=logoutAccount;
 
 let accessInFlight=null,lastAccessCheck=0;
-function applyStudentAccess(session,result){
+function applyStudentAccess(session,result,roomRevision){
   if(authSession!==session)return;
   if(!result||!result.success||!result.access)throw new Error(result?.error||'Не удалось загрузить доступ.');
   const before=JSON.stringify([lessonAccessGroup,lessonAccessState,taskAccessState,COURSE_CONFIG.maxLessonNumber]);
@@ -849,6 +880,7 @@ function applyStudentAccess(session,result){
     state.completedReviews=result.reviews;
   }
   taskAccessState=result.taskAccess||{};
+  if(typeof Classroom!=='undefined')Classroom.apply(result.classroom,roomRevision);
   session.group=lessonAccessGroup;
   localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(session));
   lastAccessCheck=Date.now();
@@ -876,9 +908,10 @@ async function refreshLessonAccess(session=authSession,manual=false){
   refreshAccess.disabled=true;
   if(manual)showAccessNotice('Проверяем доступ…');
   try{
-    const result=await authRequest({action:'getLessonAccess',token:session.token});
+    const roomRevision=typeof Classroom!=='undefined'?Classroom.revision:undefined;
+    const result=await authRequest({action:'getLessonAccess',token:session.token,activity:typeof Classroom!=='undefined'?Classroom.point():undefined});
     if(session!==authSession)return;
-    const changed=applyStudentAccess(session,result);
+    const changed=applyStudentAccess(session,result,roomRevision);
     let notice='';
     if(manual||Object.values(state.manualReviewStatus||{}).some(r=>r.status==='Ожидает проверки')){
       notice=await refreshReviews(session);
@@ -1173,11 +1206,13 @@ async function startAccount(session){
   localStorage.setItem(AUTH_STORAGE_KEY,JSON.stringify(session));
   retrySession.hidden=true;
   try{
+    window.Classroom?.reset();
     activateStudentLocalState(session);
     if(session.role==='student')await syncStudentProgressFromServer(session);
     else if(session.role==='teacher')await TeacherProgress.start(session);
     if(session!==authSession)return;
     applyAuthSession(session);
+    window.Classroom?.start(session);
     showAuthMessage('');
     if(session.role==='teacher'){renderNav();loadTask();loadAccountList();}
     else{
@@ -3467,7 +3502,7 @@ function renderNav(){
     head.className='lesson-head';
     const navTitles={1:'Ввод-вывод данных и переменные',2:'Цифры, числа + тип данных',3:'Условные операторы',4:'Условные операторы',5:'Вложенные и каскадные условия',6:'Цикл while',7:'Цикл while: обработка цифр и условия',8:'Цикл while: последовательности, алгоритмы и случайность'};
      head.innerHTML=`<span>▸</span><span class="lesson-head-title"><strong>${l.title}.</strong> <span>${navTitles[l.id]||l.subtitle}</span></span><span class="lesson-head-arrow">›</span>`;
-    head.onclick=()=>{state.openLessons[l.id]=!state.openLessons[l.id];saveState();renderNav()};
+    head.onclick=()=>{state.openLessons[l.id]=!state.openLessons[l.id];if(state.openLessons[l.id])state.lastLesson=l.id;saveState();renderNav()};
     wrap.appendChild(head);
     const body=document.createElement('div');
     body.className='lesson-body';
@@ -3478,14 +3513,14 @@ function renderNav(){
     if(l.id===9){
       const reviewBtn=document.createElement('button');
       reviewBtn.type='button';
-      reviewBtn.className='lesson-theory-link';
+      reviewBtn.className='lesson-theory-link quiz-nav-link';
       reviewBtn.textContent='Повторение изученного';
       reviewBtn.onclick=openLesson9Review;
       body.appendChild(reviewBtn);
     }
     const theoryBtn=document.createElement('button');
     theoryBtn.className='lesson-theory-link';
-    theoryBtn.textContent=l.chapters?'Теория':'📖 Теория занятия';
+    theoryBtn.textContent='Теория';
     theoryBtn.onclick=()=>l.id===10&&typeof window.openLesson10Section==='function'?window.openLesson10Section('theory'):openLessonTheory(l.id);
     body.appendChild(theoryBtn);
     if(l.id===9){
@@ -3553,45 +3588,30 @@ function renderNav(){
     const freeBtn=document.createElement('button');
     freeBtn.type='button';
     freeBtn.className='lesson-theory-link free-terminal-link';
-    freeBtn.textContent=l.experiment?'Эксперимент в терминале':'⌨️ Свободный терминал';
+    freeBtn.textContent=l.experiment?'Эксперимент в терминале':'Свободный терминал';
     freeBtn.title='Открыть чистый редактор без условия и проверки задачи';
     freeBtn.onclick=()=>openFreeTerminal(l.id);
     if(l.id!==10)body.appendChild(freeBtn);
-    if(l.id===8){
-      const projectTask=l.tasks.find(task=>task.projectStage==='base');
-      if(projectTask){
-        const projectBtn=document.createElement('button');
-        projectBtn.type='button';
-        projectBtn.className='lesson-theory-link project-nav-link';
-        projectBtn.textContent='🎮 Проект «Угадай число»';
-        projectBtn.title='Открыть поэтапный проект';
-        projectBtn.onclick=()=>selectTask(projectTask.key);
-        body.appendChild(projectBtn);
-      }
-    }
+    if(l.id===9)body.append(body.querySelector('.quiz-nav-link'));
+    if(l.id===10)body.append(activityButton('Повторение изученного',()=>window.openLesson10Section('warmup'),'lesson-theory-link quiz-nav-link'));
     if(l.questions)body.append(activityButton('Повторение изученного',e=>openQuiz(e,l.id),'lesson-theory-link quiz-nav-link'));
     if(l.id===1||l.id===5||l.id===6||l.id===7||l.id===8){
       const quizBtn=document.createElement('button');
       quizBtn.type='button';
       quizBtn.className='lesson-theory-link quiz-nav-link';
       quizBtn.setAttribute('data-action','open-quiz');
-      quizBtn.textContent=l.id===1?'🧠 Викторина по теории':'🧠 Повторение изученного';
+      quizBtn.textContent='Повторение изученного';
       quizBtn.onclick=function(e){openQuiz(e,l.id);};
       body.appendChild(quizBtn);
     }
     if(l.summary||lessonSummaries[l.id])body.append(lessonSummaryButton(l));
-    const groups={past:[],pro:[],base:[],medium:[],hard:[],boss:[],project:[],homework:[]};
-    l.tasks.forEach(t=>groups[t.level].push(t));
-    const groupOrder=l.id===8?['project','past','pro','base','medium','hard','boss','homework']:l.id===10?['project']:Object.keys(groups);
-    // Keep workbook order even where the level changes between two tasks.
+    // Only group adjacent tasks. Sorting by difficulty can change the route.
     const sections=[];
-    if(l.reviewId||l.id===6){
-      for(const task of l.tasks){
-        const prev=sections[sections.length-1];
-        if(!prev||prev.level!==task.level)sections.push({level:task.level,arr:[]});
-        sections[sections.length-1].arr.push(task);
-      }
-    }else groupOrder.forEach(level=>sections.push({level,arr:groups[level]}));
+    for(const task of l.tasks){
+      const prev=sections[sections.length-1];
+      if(!prev||prev.level!==task.level||!!prev.arr[0]?.optional!==!!task.optional)sections.push({level:task.level,arr:[]});
+      sections[sections.length-1].arr.push(task);
+    }
     const deferred=document.createElement('details');
     const activeStep=l.reviewId&&authSession?.role==='student'&&reviewComplete(l)?nextRouteTask(l):null;
     const inDeferredMenu=t=>authSession?.role==='student'&&taskIsDeferred(t)&&!taskManuallyOpened(t)&&!state.unsentResults?.[t.key];
@@ -3601,7 +3621,8 @@ function renderNav(){
       if(!visibleTasks.length)return;
       const lt=document.createElement('div');
       lt.className='level-title';
-      lt.textContent={past:'ОСНОВНОЙ МАРШРУТ',pro:'PRO',base:'БАЗОВЫЙ УРОВЕНЬ',medium:'СРЕДНИЙ УРОВЕНЬ',hard:'Повышенная сложность',boss:'BOSS',project:l.id===10?'ПРОЕКТЫ И ИСПЫТАНИЯ':'ПРОЕКТ «УГАДАЙ ЧИСЛО 2.0»',homework:'ДОМАШНЕЕ ЗАДАНИЕ'}[level];
+      lt.textContent={past:'Основа',base:'Основа',pro:'Развитие',medium:'Развитие',hard:'Повышенная сложность',boss:'Эксперт',project:l.id===10?'Проекты':'Проект «Угадай число»',homework:'Домашнее задание'}[level];
+      if(l.id===10&&arr[0]?.optional)lt.textContent='Дополнительно · необязательно';
       if(l.chapters)lt.textContent=level==='base'?'ОСНОВА':level==='boss'?'ЭКСПЕРТ · НЕОБЯЗАТЕЛЬНО':'РАЗВИТИЕ · НЕОБЯЗАТЕЛЬНО';
       if(visibleTasks.some(t=>!inDeferredMenu(t)))body.appendChild(lt);
       visibleTasks.forEach(t=>{
@@ -3609,6 +3630,11 @@ function renderNav(){
         b.className='task-button '+(t.key===state.currentKey?'active ':'')+(taskCompletionConfirmed(t)?'solved':'');
         if(t.moduleSection)b.dataset.moduleSection=t.moduleSection;
         b.innerHTML=`<span class="task-stars">${t.stars||''}</span><span>${escapeHtml(t.title)}</span><span class="task-manual-open" title="Открыто преподавателем">${taskManuallyOpened(t)?'🔓':''}</span><span class="task-check">${taskCompletionConfirmed(t)?'✓':''}</span>`;
+        if(state.unsentResults?.[t.key]&&!taskCompletionConfirmed(t)){
+          const mark=b.querySelector('.task-check');
+          mark.textContent='…';mark.title='Ждём подтверждения сохранения';
+          mark.setAttribute('aria-label',mark.title);
+        }
         b.onclick=()=>openCourseTask(t);
         if(inDeferredMenu(t)){
           deferred.append(b);
@@ -3642,11 +3668,15 @@ function renderNav(){
         },'lesson-theory-link'));
       }
     }
+    body.addEventListener('click',e=>{
+      if(e.target.closest('.lesson-theory-link'))window.Classroom?.remember(l.id);
+    },true);
     wrap.appendChild(body);
     lessonNav.appendChild(wrap);
   });
   updateStats();
   if(typeof window.updateLesson10ButtonVisibility==='function')window.updateLesson10ButtonVisibility();
+  window.Classroom?.refreshResume();
 }
 
 
@@ -4306,7 +4336,7 @@ function updateStats(){
     return `<div class=\"hardest-list-item\"><strong>${l.title}:</strong> ${tasks.map(t=>escapeHtml(t.title)).join('<br>')}</div>`;
   }).join('');
 }
-function selectTask(key){closeMobileMenu();const t=allTasks.find(x=>x.key===key);if(!t){showStatus('warning','Задача не найдена в каталоге курса.');return}if(authSession&&authSession.role==='student'&&(!lessonIsVisibleForCurrentStudent(t.lessonId)||!taskIsAvailable(t))){showStatus('warning','Эта задача пока закрыта. Сначала выполни предыдущую задачу и дождись подтверждения сохранения результата.');return}if(freeTerminalLesson!==null)leaveFreeTerminal();closeQuiz();closeTeacherDashboard();closeStudentDashboard();state.currentKey=key;state.openLessons[t.lessonId]=true;saveState();renderNav();loadTask()}
+function selectTask(key){closeMobileMenu();const t=allTasks.find(x=>x.key===key);if(!t){showStatus('warning','Задача не найдена в каталоге курса.');return}if(authSession&&authSession.role==='student'&&(!lessonIsVisibleForCurrentStudent(t.lessonId)||!taskIsAvailable(t))){showStatus('warning','Эта задача пока закрыта. Сначала выполни предыдущую задачу и дождись подтверждения сохранения результата.');return}if(freeTerminalLesson!==null)leaveFreeTerminal();closeQuiz();closeTeacherDashboard();closeStudentDashboard();state.currentKey=key;state.lastLesson=t.lessonId;state.openLessons[t.lessonId]=true;saveState();renderNav();loadTask()}
 function escapeHtml(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\"','&quot;').replaceAll("'",'&#039;')}
 function isLesson9NumberAnswer(t){return t.lessonId===9&&t.answerMode==='number'}
 function renderTestData(t){
@@ -4361,7 +4391,7 @@ function openFreeTerminal(lessonId){if(!lessonIsVisibleForCurrentStudent(lessonI
   resetEditorContext();
   document.getElementById('taskView').classList.add('practice-mode');
   document.getElementById('taskView').style.display='';
-  freeTerminalLesson=lessonId;
+  freeTerminalLesson=lessonId;window.Classroom?.remember(lessonId);
   document.querySelectorAll('#taskView > section.card').forEach(card=>{card.hidden=true;});
   const passportCard=document.getElementById('passportCard'),editorCard=document.getElementById('editorCard');
   if(passportCard)passportCard.hidden=true;
@@ -4518,6 +4548,10 @@ function diagnoseFailure(task,result,code){
   const category=String(result.category||'');
   const taskRules=task.diagnostics&&typeof task.diagnostics==='object'?task.diagnostics:{};
   if(taskRules[category])return String(taskRules[category]);
+  if(typeof outputHint==='function'&&result.type==='wrong_answer'){
+    const clue=outputHint(task,result);
+    if(clue)return clue;
+  }
   if(category==='method_requirement')return 'В этой задаче цифры нужно обрабатывать математически: используй // и %, не преобразуй число в строку и не собирай цифры в список.';
   const error=String(result.error||'');
   if(category==='syntax_error'||/SyntaxError|invalid syntax|unexpected EOF|EOL while scanning/i.test(error))return 'Python не смог прочитать программу. Проверь кавычки, скобки, двоеточия и написание команды. Сначала исправь синтаксис, затем снова запусти проверку.';
@@ -4937,6 +4971,7 @@ async function sendTaskResult(t,sessionOverride,retry=0){
   // Save exactly the verified code before sending. A retry uses the current token.
   state.unsentResults[t.key]=snapshot;
   saveState();
+  if(!previous&&typeof renderNav==='function')renderNav();
   const {lastError,...verified}=snapshot;
   const payload={...verified,token:sess.token};
   const request=(async()=>{
@@ -5066,10 +5101,10 @@ function availableHintCount(t,a=Number(state.attempts[t.key]||0)){
 function recordTaskFailure(t,result,code){
   if(!t||state.solved[t.key])return Number(t&&state.attempts[t.key]||0);
   const a=state.attempts[t.key]=Number(state.attempts[t.key]||0)+1;
-  if(result){const diagnosis=diagnoseFailure(t,result,code);state.hintDiagnostics=state.hintDiagnostics||{};if(diagnosis)state.hintDiagnostics[t.key]=diagnosis;}
+  if(result){const diagnosis=diagnoseFailure(t,result,code);state.hintDiagnostics=state.hintDiagnostics||{};if(diagnosis)state.hintDiagnostics[t.key]=diagnosis;else delete state.hintDiagnostics[t.key];}
   state.hints[t.key]=Math.max(hintLevel(t),availableHintCount(t,a));
-  saveState();scheduleDraftSave(t);
-  if(currentTask().key===t.key){updateProgress(a);renderHint(t);updateHintButton(a);updateSubmitButton();}
+  saveState();if(t.lessonId!==10)scheduleDraftSave(t);
+  if(currentTask()?.key===t.key){updateProgress(a);renderHint(t);updateHintButton(a);updateSubmitButton();}
   return a;
 }
 function updateProgress(a){
@@ -5176,10 +5211,18 @@ function renderDraftStatus(t){
   else if(state.draftBase?.[k]!==undefined)box.textContent='Черновик синхронизирован';
 }
 
-function hintParts(t){const p=String(t.hint||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);return p.length?p:[''];}
+function hintParts(t){const p=String(t.hint||'').split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);return typeof practiceHintSteps==='function'?practiceHintSteps(t,p):(p.length?p:['']);}
 function hintLevel(t){const v=state.hints[t.key],n=hintParts(t).length;return Math.max(availableHintCount(t),v===true?n:Math.min(Number(v)||0,n));}
 function hideTaskHints(t){if(t){state.hintDiagnostics=state.hintDiagnostics||{};delete state.hintDiagnostics[t.key];state.hints=state.hints||{};state.hints[t.key]=0;}hintBox.classList.remove('show');hintBox.textContent='';saveState()}
-function renderHint(t){if(!t||state.solved[t.key]||taskCompletionConfirmed(t)){hideTaskHints(t);return}const lv=hintLevel(t);hintBox.classList.toggle('show',lv>0);if(lv>0){const diagnosis=state.hintDiagnostics&&state.hintDiagnostics[t.key];const parts=hintParts(t).slice(0,lv).join('\n\n');hintBox.textContent=(diagnosis?'По результатам проверки: '+diagnosis+'\n\n':'')+'💡 '+parts;}}
+function renderHint(t){
+  if(!t||state.solved[t.key]||taskCompletionConfirmed(t)){hideTaskHints(t);return}
+  const lv=hintLevel(t);
+  hintBox.classList.toggle('show',lv>0);
+  const diagnosis=state.hintDiagnostics?.[t.key];
+  const parts=hintParts(t).slice(0,lv).map((text,i)=>'Подсказка '+(i+1)+'. '+text);
+  if(diagnosis)parts.unshift('По результатам проверки\n'+diagnosis);
+  hintBox.textContent=lv>0?parts.join('\n\n'):'';
+}
 function openHint(){
   const t=currentTask();
   if(state.solved[t.key]||taskCompletionConfirmed(t)){showStatus('info','После успешного решения подсказки скрыты.');updateHintButton(Number(state.attempts[t.key]||0));return}
@@ -5285,6 +5328,7 @@ function openQuiz(e,lessonId=5){if(!lessonIsVisibleForCurrentStudent(lessonId)){
   closeMobileMenu();
   window.closeTournament?.();
   const lesson=getLesson(lessonId);
+  window.Classroom?.remember(lessonId);
   activeQuizLesson=lessonId;activeQuizQuestions=lesson.questions?shuffledReview(lesson):lessonId===11?window.lesson11QuizQuestions:(lessonId===1?lesson1QuizQuestions:(lessonId===6?lesson6QuizQuestions:(lessonId===7?lesson7QuizQuestions:(lessonId===8?lesson8QuizQuestions:lesson5QuizQuestions))));
   const quizKicker=document.querySelector(".quiz-kicker");if(quizKicker)quizKicker.textContent=lessonId===11?"ЗАНЯТИЕ 11 · ЦИКЛ 1":(lessonId===1?"ЗАНЯТИЕ 1 · ТЕОРИЯ":(lessonId===6?"ЗАНЯТИЕ 6 · ПОВТОРЕНИЕ":(lessonId===7?"ЗАНЯТИЕ 7 · ПОВТОРЕНИЕ":(lessonId===8?"ЗАНЯТИЕ 8 · ПОВТОРЕНИЕ":"ЗАНЯТИЕ 5 · ПОВТОРЕНИЕ"))));
   const quizHeading=document.querySelector("#quizView .quiz-hero h2");if(quizHeading)quizHeading.textContent=lessonId===11?"Повторение: индексация строк":(lessonId===1?"Викторина по теории":"Повторение изученного");
@@ -5681,10 +5725,10 @@ async function checkGuess2Research(code){
   return {type:'manual_review',category:'research_reasoning',passedTests:cases.length,totalTests:cases.length,automaticBehaviorPassed:true,reviewCriteria:'Автоматическая проверка поведения пройдена ('+cases.length+'/'+cases.length+'), включая число 1, число 100 и ответы в разном регистре. Преподавателю нужно проверить комментарий с объяснением деления диапазона пополам и оценки количества попыток.'};
 }
 
-function openModal(modal){if(!modal)return;modal.classList.add('show');document.body.classList.add('modal-open')}
-function closeModal(modal){if(!modal)return;delete modal.dataset.lesson;modal.classList.remove('show');document.body.classList.remove('modal-open')}
+function openModal(modal){if(!modal)return;modal.classList.add('show');if(modal.dataset.lesson)window.Classroom?.remember(Number(modal.dataset.lesson));window.Classroom?.updateAsk();document.body.classList.add('modal-open')}
+function closeModal(modal){if(!modal)return;delete modal.dataset.lesson;delete modal.dataset.section;modal.classList.remove('show');document.body.classList.remove('modal-open')}
 function closeAllModals(){document.querySelectorAll('.modal.show').forEach(modal=>modal.classList.remove('show'));document.body.classList.remove('modal-open')}
-function openLessonTheory(id){if(!lessonIsVisibleForCurrentStudent(id))return;const l=getLesson(id);theoryModal.dataset.lesson=id;if(l.chapters){showChapters(l);return;}modalTitle.textContent=`${l.title} — теория`;modalBody.innerHTML='';if(id===2){const frame=document.createElement('iframe');frame.title='Интерактивная теория занятия 2: Цифры, числа и типы данных';frame.className='lesson2-theory-frame';frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals');frame.srcdoc=lesson2TheoryHtml.replace('</body>','<script>document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage("close-lesson-theory","*")});<\/script></body>');modalBody.appendChild(frame);theoryModal.classList.add('lesson2-theory-open')}else{theoryModal.classList.remove('lesson2-theory-open');l.theory.forEach(([h,p])=>{const b=document.createElement('div');b.className='theory-block';b.innerHTML=`<h4>${h}</h4><div>${p.replaceAll('`','')}</div>`;modalBody.appendChild(b)})}openModal(theoryModal)}
+function openLessonTheory(id){if(!lessonIsVisibleForCurrentStudent(id))return;const l=getLesson(id);theoryModal.dataset.lesson=id;theoryModal.dataset.section='theory';if(l.chapters){showChapters(l);return;}modalTitle.textContent=`${l.title} — теория`;modalBody.innerHTML='';if(id===2){const frame=document.createElement('iframe');frame.title='Интерактивная теория занятия 2: Цифры, числа и типы данных';frame.className='lesson2-theory-frame';frame.setAttribute('sandbox','allow-scripts allow-forms allow-modals');frame.srcdoc=lesson2TheoryHtml.replace('</body>','<script>document.addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage("close-lesson-theory","*")});<\/script></body>');modalBody.appendChild(frame);theoryModal.classList.add('lesson2-theory-open')}else{theoryModal.classList.remove('lesson2-theory-open');l.theory.forEach(([h,p])=>{const b=document.createElement('div');b.className='theory-block';b.innerHTML=`<h4>${h}</h4><div>${p.replaceAll('`','')}</div>`;modalBody.appendChild(b)})}openModal(theoryModal)}
 theoryButton.onclick=()=>openLessonTheory(currentTask().lessonId);closeTheory.onclick=()=>closeModal(theoryModal);window.addEventListener('message',e=>{if(e.data==='close-lesson-theory')closeModal(theoryModal)});theoryModal.onclick=e=>{if(e.target===theoryModal)closeModal(theoryModal)};document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllModals()}});interactiveRunButton.onclick=runInteractive;stopRunButton.onclick=()=>stopInteractiveRun(false);runButton.onclick=runPython;hintButton.onclick=openHint;clearButton.onclick=clearCode;stdinInput.addEventListener('input',()=>{const t=currentTask();state.inputs[freeTerminalLesson===null?t.key:'free-'+freeTerminalLesson]=stdinInput.value;saveState()});['experimentI0','experimentI5','experimentI10'].forEach((id,index)=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{const t=currentTask();state.experimentAnswers=state.experimentAnswers||{};state.experimentAnswers[t.key]=state.experimentAnswers[t.key]||{};state.experimentAnswers[t.key][['i0','i5','i10'][index]]=el.value;saveState()})});
 renderNav();loadTask();
 // Надёжное открытие викторины: обработчик работает даже после перерисовки меню.
@@ -6099,7 +6143,7 @@ document.addEventListener('click',function(e){
        if(typeof showStatus==='function')showStatus('warning','Этот этап пока закрыт. Сначала передай предыдущую работу преподавателю и дождись проверки.');return;
      }
      if(!document.body.classList.contains('lesson10-mode')&&!previousTaskKey)previousTaskKey=state.currentKey;
-     state.currentKey=taskKey;state.openLessons[10]=true;saveState();if(typeof renderNav==='function')renderNav();
+     state.currentKey=taskKey;state.lastLesson=10;state.openLessons[10]=true;saveState();if(typeof renderNav==='function')renderNav();
    }
    open(section);
  };
@@ -6161,7 +6205,9 @@ document.addEventListener('click',function(e){
    state.codes[task.key]=source;
    saveState();
    if(typeof renderNav==='function')renderNav();
-   return {success:false,type:result.type,category:result.category,passedTests:Number(result.passedTests||0),totalTests:Number(result.totalTests||0),feedback:result.feedback||'',error:String(result.error||''),expected:String(result.expected||''),actual:String(result.actual||'')};
+   const unlocked=hintParts(task).slice(0,hintLevel(task)).map((part,i)=>'Подсказка '+(i+1)+'. '+part);
+   const feedback=[result.feedback,...unlocked].filter(Boolean).join('\n');
+   return {success:false,type:result.type,category:result.category,passedTests:Number(result.passedTests||0),totalTests:Number(result.totalTests||0),feedback,error:String(result.error||''),expected:String(result.expected||''),actual:String(result.actual||'')};
  };
  const nav=document.getElementById('lessonNav');
  if(nav)nav.addEventListener('click',event=>{
@@ -6174,5 +6220,5 @@ document.addEventListener('click',function(e){
 })();
 </script>
 
-  <script src="strings-lesson.js?v=20261214r4"></script>
+  <script src="strings-lesson.js?v=20261215"></script>
 </body></html>

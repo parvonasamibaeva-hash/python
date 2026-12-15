@@ -98,6 +98,12 @@ function handleAction_(data) {
     return {success:true, session:createSession_({role:'student', accountId:account.id, name:account.name, login:account.login, group:account.group || 'individual'})};
   }
   const session = requireSession_(data.token);
+  if(data.action==='getClassroom')return classroomOverview_(session);
+  if(data.action==='classroomActivity'){
+    requireRole_(session,'student');
+    return {success:true,watching:classroomActivity_(session,data.activity)};
+  }
+  if(['requestHelp','cancelHelp','resolveHelp'].includes(data.action))return changeHelp_(session,data);
   if(data.action==='getLesson10Warmup'){
     requireRole_(session,'student');
     assertStudentLessonAccess_(session,10);
@@ -127,11 +133,7 @@ function handleAction_(data) {
   }
   if (data.action === 'listStudents') {
     requireRole_(session, 'teacher');
-    const sheet = ss.getSheetByName(ACCOUNTS_SHEET_NAME);
-    const rows = sheet.getDataRange().getValues();
-    const headers = rows[0].map(String);
-    const groupCol = headers.indexOf('Группа');
-    const students = rows.slice(1).filter(r => r[0]).map(r => ({id:String(r[0]), name:String(r[1]), login:String(r[2]), active:r[4] === true || String(r[4]).toLowerCase() === 'true', created:r[5] ? String(r[5]) : '', group:groupCol >= 0 ? String(r[groupCol] || 'individual') : 'individual'}));
+    const students=classroomAccounts_(ss);
     return {success:true, students};
   }
   if (data.action === 'setStudentGroup') {
@@ -166,10 +168,16 @@ function handleAction_(data) {
       if((own['student:'+session.accountId+':11']??own[group+':11']) &&
           quizRecords_(11,session.accountId).some(r=>/\/\s*2\s*$/.test(r.result)))reviews.push('strings-v1');
       const deferredListTasks=progress?progress.deferred:[];
-      return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess,reviews,deferredListTasks};
+      // Classroom availability must never prevent sign-in or access updates.
+      let classroom;
+      try{
+        const watching=classroomActivity_(session,data.activity);
+        classroom={watching,requests:openHelp_(session.accountId)};
+      }catch(e){classroom={error:'Не удалось обновить очередь помощи.'};}
+      return {success:true,classroom,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,group,access:own,taskAccess:ownTaskAccess,reviews,deferredListTasks};
     }
     requireRole_(session,'teacher');
-    return {success:true,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,access,taskAccess:readTaskAccess_()};
+    return {success:true,classroomVersion:1,accessVersion:4,maxLessonNumber:COURSE_MAX_LESSON_NUMBER,access,taskAccess:readTaskAccess_()};
   }
   if (data.action === 'deferListTask') {
     requireRole_(session,'student');
@@ -1020,4 +1028,115 @@ function getPassport_(data, session) {
     .map(r => ({id:String(get(r, 'ID события')), lesson:String(get(r, 'Занятие')), taskId:String(get(r, '№ задачи')), type:String(get(r, 'Тип события')), time:iso(get(r, 'Время события')), received:iso(get(r, 'Принято сервером')), code:String(get(r, 'Код') || ''), attemptId:String(get(r, 'ID попытки') || ''), reason:String(get(r, 'Причина') || ''), verification:String(get(r, 'Результат проверки') || '')}));
   events.sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
   return {success:true, events:events.slice(-limit)};
+}
+
+// Requests are independent of submissions. Only the current screen is cached
+// briefly while the teacher has the live panel open. No source code or input.
+const HELP_SHEET='Помощь на занятии';
+const HELP_HEADERS=['ID запроса','ID аккаунта','Создан','Вид','Занятие','Задача','Раздел','Сообщение','Закрыт'];
+function classroomLocation_(data){
+  const lesson=Number(data?.lesson),task=Number(data?.task||0),section=String(data?.section||'');
+  if(!Number.isInteger(lesson)||lesson<1||lesson>COURSE_MAX_LESSON_NUMBER||
+    !Number.isInteger(task)||task<0||task>999||!['task','quiz','practice','theory','summary','tournament'].includes(section))
+    throw Error('Открой занятие и повтори запрос.');
+  return {lesson,task,section};
+}
+function classroomActivity_(session,data){
+  const cache=CacheService.getScriptCache();
+  if(!cache.get('classroom:watching'))return false;
+  if(data){
+    const value=classroomLocation_(data);
+    value.time=Date.now();
+    value.failed=Math.min(999,Math.max(0,Math.floor(Number(data.failed)||0)));
+    cache.put('classroom:screen:'+session.accountId,JSON.stringify(value),150);
+  }
+  return true;
+}
+function helpRows_(sheet){
+  if(!sheet||sheet.getLastRow()<2)return [];
+  const [headers,...rows]=sheet.getDataRange().getValues();
+  return rows.map((r,index)=>{
+    const get=h=>r[headers.indexOf(h)];
+    return {row:index+2,id:String(get('ID запроса')||''),accountId:String(get('ID аккаунта')||''),
+      created:new Date(get('Создан')).getTime(),kind:String(get('Вид')),lesson:Number(get('Занятие')),
+      task:Number(get('Задача')),section:String(get('Раздел')),message:String(get('Сообщение')||''),closed:!!get('Закрыт')};
+  });
+}
+function openHelp_(accountId){
+  const sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HELP_SHEET);
+  return helpRows_(sheet).filter(r=>r.id&&!r.closed&&(!accountId||r.accountId===accountId))
+    .map(({row,closed,...item})=>item);
+}
+function changeHelp_(session,data){
+  const action=data.action,teacher=action==='resolveHelp',id=String(data.requestId||'');
+  requireRole_(session,teacher?'teacher':'student');
+  if(!/^[a-zA-Z0-9_-]{8,90}$/.test(id))throw Error('Не указан номер обращения.');
+  const ss=SpreadsheetApp.getActiveSpreadsheet(),lock=LockService.getScriptLock();
+  lock.waitLock(12000);
+  try{
+    let sheet=ss.getSheetByName(HELP_SHEET);
+    const rows=helpRows_(sheet);
+    const existing=rows.find(r=>r.id===id&&(teacher||r.accountId===session.accountId));
+    if(action==='requestHelp'){
+      if(!existing){
+        const point=classroomLocation_(data),kind=data.kind;
+        if(!['help','bug'].includes(kind))throw Error('Выбери тип обращения.');
+        const message=String(data.message||'').trim();
+        if(message.length>500||(!message&&kind==='bug'))throw Error('Опиши проблему в пределах 500 символов.');
+        assertStudentLessonAccess_(session,point.lesson);
+        const duplicate=rows.find(r=>!r.closed&&r.accountId===session.accountId&&r.kind===kind&&
+          (kind==='help'||(r.lesson===point.lesson&&r.task===point.task&&r.section===point.section)));
+        if(!duplicate){
+          if(rows.some(r=>r.id===id))throw Error('Обнови страницу и повтори запрос.');
+          if(!sheet){sheet=ss.insertSheet(HELP_SHEET);sheet.setFrozenRows(1);}
+          ensureHeaders_(sheet,HELP_HEADERS);
+          const headers=sheet.getDataRange().getValues()[0];
+          const values=[id,session.accountId,new Date(),kind,point.lesson,point.task,point.section,message,''];
+          sheet.appendRow(headers.map(h=>sheetText_(values[HELP_HEADERS.indexOf(h)]??'')));
+        }
+      }
+    }else{
+      if(!existing)throw Error('Обращение не найдено. Обнови список.');
+      if(!existing.closed){
+        const col=sheet.getDataRange().getValues()[0].indexOf('Закрыт');
+        sheet.getRange(existing.row,col+1).setValue(new Date());
+      }
+    }
+    SpreadsheetApp.flush();
+    return teacher?{success:true}:{success:true,closed:!!existing?.closed,requests:openHelp_(session.accountId)};
+  }finally{lock.releaseLock();}
+}
+function classroomOverview_(session){
+  requireRole_(session,'teacher');
+  const cache=CacheService.getScriptCache();
+  cache.put('classroom:watching','1',75);
+  const roster=classroomAccounts_(SpreadsheetApp.getActiveSpreadsheet()).filter(s=>s.active),requests=openHelp_(),access=readLessonAccess_();
+  const completed={},lastDraft={};
+  for(const row of readTaskObjects_()){
+    if(String(row['Результат']).toLowerCase()!=='решена')continue;
+    const id=String(row['ID аккаунта']),lesson=parseLessonNumber_(row['Занятие']);
+    if(!lesson||!id)continue;
+    (completed[id]||(completed[id]=new Set())).add(lesson+'-'+Number(row['№ задачи']));
+  }
+  for(const draft of readDrafts_()){
+    const lesson=parseLessonNumber_(draft.lesson),key=lesson+'-'+draft.taskId,account=draft.accountId;
+    if(!draft.updated||!lesson||completed[account]?.has(key)||(!draft.code.trim()&&!draft.failed))continue;
+    const list=lastDraft[account]||(lastDraft[account]={}),time=Date.parse(draft.updated);
+    if(!list[lesson]||time>list[lesson].time)list[lesson]={time,lesson,section:'task',task:Number(draft.taskId),failed:draft.failed};
+  }
+  const students=roster.map(s=>{
+    const opened=[];
+    for(let i=1;i<=COURSE_MAX_LESSON_NUMBER;i++)if(access['student:'+s.id+':'+i]??access[s.group+':'+i])opened.push(i);
+    const screen=JSON.parse(cache.get('classroom:screen:'+s.id)||'null');
+    return {...s,opened,screen:screen&&opened.includes(screen.lesson)?screen:null,
+      solved:[...(completed[s.id]||[])],drafts:Object.values(lastDraft[s.id]||{}).filter(d=>opened.includes(d.lesson))};
+  });
+  return {success:true,students,requests,now:Date.now()};
+}
+function classroomAccounts_(ss){
+    const sheet = ss.getSheetByName(ACCOUNTS_SHEET_NAME);
+    const rows = sheet.getDataRange().getValues();
+    const headers = rows[0].map(String);
+    const groupCol = headers.indexOf('Группа');
+    return rows.slice(1).filter(r => r[0]).map(r => ({id:String(r[0]), name:String(r[1]), login:String(r[2]), active:r[4] === true || String(r[4]).toLowerCase() === 'true', created:r[5] ? String(r[5]) : '', group:groupCol >= 0 ? String(r[groupCol] || 'individual') : 'individual'}));
 }

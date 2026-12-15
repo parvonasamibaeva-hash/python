@@ -670,6 +670,8 @@
   }
 
   function openStringsLesson() {
+    theoryModal.dataset.lesson=LESSON_ID;
+    theoryModal.dataset.section='theory';
     const p = getProgress();
     p.theoryDone = true;
     saveProgress();
@@ -815,15 +817,21 @@
     const theoryNavButton = document.createElement('button');
     theoryNavButton.type = 'button';
     theoryNavButton.className = 'lesson-theory-link strings-nav-action';
-    theoryNavButton.textContent = '📖 Теория';
+    theoryNavButton.textContent = 'Теория';
     theoryNavButton.title = 'Открыть теорию занятия 11: строки';
     theoryNavButton.onclick = function () { openStringsLesson(1); };
     body.insertBefore(theoryNavButton,firstItem);
+    const experimentButton=document.createElement('button');
+    experimentButton.type='button';
+    experimentButton.className='lesson-theory-link strings-nav-action';
+    experimentButton.textContent='Эксперимент в терминале';
+    experimentButton.onclick=openStringsExperiment;
+    body.insertBefore(experimentButton,firstItem);
 
     const reviewNavButton = document.createElement('button');
     reviewNavButton.type = 'button';
     reviewNavButton.className = 'lesson-theory-link strings-nav-action';
-    reviewNavButton.textContent = '🧠 Повторение изученного';
+    reviewNavButton.textContent = 'Повторение изученного';
     reviewNavButton.title = 'Проверить знания по теме «Строки»';
     reviewNavButton.onclick = function () { openQuiz(null, LESSON_ID); };
     body.insertBefore(reviewNavButton,firstItem);
