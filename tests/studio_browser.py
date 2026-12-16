@@ -5,7 +5,12 @@ try:
     p = new('t')
     p.set_default_timeout(10000)
     p.evaluate("document.fonts.ready")
-    assert p.evaluate("document.fonts.check('16px Studio') && document.fonts.check('bold 18px StudioTitle')")
+    # FontFaceSet.check also returns true for unknown families. Require real Cyrillic faces.
+    for font in ['17px Manrope', 'bold 15px Manrope', 'bold 21px Montserrat']:
+        assert p.evaluate("""async font => {
+            const faces = await document.fonts.load(font, 'Занятие Ёжик');
+            return faces.length > 0 && faces.every(face => face.status === 'loaded');
+        }""", font), font
     assert p.evaluate("""async()=>{
         const img=new Image();
         img.src='lesson-keys.svg';
@@ -30,6 +35,14 @@ try:
     assert p.locator('.studio-rainbow strong').all_text_contents()==['Зеленый','Фиолетовый']
     lesson.locator('.studio-mode').click()
     assert lesson.locator('.lesson-body').evaluate("e=>e.classList.contains('studio-list')")
+    assert p.evaluate("""() => {
+        const font = selector => getComputedStyle(document.querySelector(selector)).fontFamily;
+        return ['#taskTitle', '#taskView > .card > h3'].every(s => font(s).startsWith('Montserrat'))
+            && ['#taskProblem', '.studio-list .task-button'].every(s => font(s).startsWith('Manrope'))
+            && font('#editorWrap .CodeMirror').startsWith('Consolas')
+            && font('#editorCard .studio-file').startsWith('Studio')
+            && getComputedStyle(document.querySelector('#editorWrap .CodeMirror')).fontSize === '15px';
+    }""")
     assert lesson.locator('.task-button').nth(5).inner_text().startswith('Задача 6.')
     lesson.locator('.studio-mode').click()
     p.click('#desktopMenu')

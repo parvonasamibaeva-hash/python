@@ -1,19 +1,24 @@
 @font-face{font-family:Studio;src:url(Inter_400Regular.woff) format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:Studio;src:url(Inter_700Bold.woff) format("woff");font-weight:600 900;font-display:swap}
 @font-face{font-family:StudioTitle;src:url(Manrope_700Bold.woff) format("woff");font-weight:600 900;font-display:swap}
-:root{--violet:#6041dc;--pale:#efecff;--ink:#1c1c38;--muted:#62647d;--rule:#e8e7f2;--paper:#f6f6fc;--night:#1b1c34;--dim:#b5bbd6;--title:StudioTitle,Studio,Arial,sans-serif}
-body,body #mainApp>.main {background:var(--paper);color:var(--ink);font-family:Studio,Arial,sans-serif}
+:root{--violet:#6041dc;--pale:#efecff;--ink:#1c1c38;--muted:#62647d;--rule:#e8e7f2;--paper:#f6f6fc;--night:#1b1c34;--dim:#b5bbd6}
+body,body #mainApp>.main {background:var(--paper);color:var(--ink);font-family:var(--studio-text)}
 body button,body input,body select{font-family:inherit}
+#authOverlay.auth-overlay,#authOverlay .auth-card{font-family:var(--studio-text)!important}
+.course-book,#teacherVersions,.classroom,.classroom :is(button,select,textarea){font-family:var(--studio-text)}
+.course-book header b,.course-book summary{font-family:var(--title)}
+/* У редактора, терминала и отладчика сохраняем прежние шрифты. */
+#editorCard{--studio-text:Studio,Arial,sans-serif;--title:StudioTitle,Studio,Arial,sans-serif;font-family:var(--studio-text)}
 body :is(button,input,summary,select):focus-visible{outline:3px solid #9777ff;outline-offset:2px}
 .studio-icon {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
 .studio-brand {display:flex;align-items:center;gap:11px;width:202px;font:700 25px var(--title);color:var(--ink);letter-spacing:-.7px}
 .studio-brand svg {background:var(--violet);color:white;width:38px;height:38px;border-radius:11px;padding:7px;stroke-width:2.7}
-#sessionBar.session-bar {padding:12px 24px;min-height:70px;font:13px Studio,sans-serif;border-color:var(--rule);color:var(--muted)}
+#sessionBar.session-bar {padding:12px 24px;min-height:70px;font:13px var(--studio-text);border-color:var(--rule);color:var(--muted)}
 #sessionBar #desktopMenu{display:inline-flex;margin:0}
 #sessionBar .studio-crumb {margin-right:auto;white-space:nowrap;color:var(--ink);font-weight:700;font-size:15px}
 #sessionBar .studio-tool,.studio-tool {display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:none;color:inherit;padding:7px;border:0;border-radius:10px}
 #sessionBar .studio-tool:hover,#sessionBar #askTeacher {background:var(--pale);color:var(--violet)}
-#sessionBar :is(#askTeacher,#teacherSync,#logoutButton,#refreshAccess) {border:0;border-radius:22px;padding:10px 14px;font:700 13px Studio,sans-serif;cursor:pointer}
+#sessionBar :is(#askTeacher,#teacherSync,#logoutButton,#refreshAccess) {border:0;border-radius:22px;padding:10px 14px;font:700 13px var(--studio-text);cursor:pointer}
 #sessionBar button:hover {filter:brightness(.96)}
 #sessionBar #refreshAccess {background:var(--paper);color:#403673}
 #sessionLabel {overflow-wrap:anywhere;max-width:320px}
@@ -24,21 +29,21 @@ body :is(button,input,summary,select):focus-visible{outline:3px solid #9777ff;ou
 }
 #lessonSidebar{background:white;color:var(--ink);padding:16px 14px 26px;border-right:1px solid var(--rule);scrollbar-width:thin;scrollbar-color:#d6d3e8 transparent}
 #lessonSidebar h1 {display:none}
-#lessonSidebar .teacher-name {margin:8px;color:var(--muted);font:12px/1.5 Studio,sans-serif}
+#lessonSidebar .teacher-name {margin:8px;color:var(--muted);font:12px/1.5 var(--studio-text)}
 #lessonSidebar .result-card {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:9px 0;padding:12px;border:0;background:#f6f6fc;color:var(--muted)}
 #lessonSidebar .result-number {font-size:15px;margin:0;color:var(--violet)}
 #lessonSidebar .result-title {color:var(--muted);font-size:13px;margin:0}
-#lessonSidebar :is(.teacher-dashboard-button,.student-dashboard-button,#resumeCourse){background:var(--pale);border:none;color:var(--violet);font:700 13px Studio,sans-serif;margin:0 0 7px;width:100%;padding:11px 9px;border-radius:12px;text-align:left}
+#lessonSidebar :is(.teacher-dashboard-button,.student-dashboard-button,#resumeCourse){background:var(--pale);border:none;color:var(--violet);font:700 13px var(--studio-text);margin:0 0 7px;width:100%;padding:11px 9px;border-radius:12px;text-align:left}
 #lessonSidebar :is(.teacher-dashboard-button,.student-dashboard-button,#resumeCourse):hover{background:#e5e0ff}
 #lessonNav {display:flex;flex-direction:column;gap:4px}
 #lessonNav .lesson{border:0;border-bottom:1px solid var(--rule);border-radius:0;background:white;margin:0}
 #lessonNav .lesson.studio-current.open{order:-1}
-#lessonNav .lesson-head {background:white;color:var(--ink);border-radius:12px;padding:11px 9px;font:700 15px var(--title)}
+#lessonNav .lesson-head {background:white;color:var(--ink);border-radius:12px;padding:11px 9px;font:700 15px var(--studio-text)}
 #lessonNav .lesson-head:hover{background:#f7f6fe}
 #lessonNav .lesson-head>span:first-child,.lesson-intro{display:none}
 #lessonNav .lesson-head-title strong{display:block}
 #lessonNav .lesson.open .lesson-head-title strong{font-size:19px}
-#lessonNav .lesson-head-title span {font:13px/1.3 Studio,sans-serif;color:var(--muted)}
+#lessonNav .lesson-head-title span {font:13px/1.3 var(--studio-text);color:var(--muted)}
 #lessonNav .lesson-head-arrow{font:23px Arial,sans-serif;color:var(--muted)}
 #lessonNav .lesson.open>.lesson-body{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 0 15px}
 #lessonNav .lesson-body>*{grid-column:1/-1;min-width:0}
@@ -46,15 +51,15 @@ body :is(button,input,summary,select):focus-visible{outline:3px solid #9777ff;ou
 .studio-progress b{color:var(--violet)}
 .studio-progress span{grid-column:1/-1;height:7px;border-radius:8px;background:var(--pale);overflow:hidden}
 .studio-progress i{height:100%;display:block;background:var(--violet);border-radius:inherit}
-#lessonNav .lesson .lesson-theory-link,#lessonNav .studio-mode {display:flex;align-items:center;gap:9px;margin:0;width:100%;padding:10px 8px;cursor:pointer;background:white!important;color:#51516b!important;border:0!important;border-radius:11px;box-shadow:none;font:14px/1.35 Studio,sans-serif;text-align:left;overflow-wrap:anywhere}
+#lessonNav .lesson .lesson-theory-link,#lessonNav .studio-mode {display:flex;align-items:center;gap:9px;margin:0;width:100%;padding:10px 8px;cursor:pointer;background:white!important;color:#51516b!important;border:0!important;border-radius:11px;box-shadow:none;font:14px/1.35 var(--studio-text);text-align:left;overflow-wrap:anywhere}
 #lessonNav .lesson .lesson-theory-link:hover,#lessonNav .lesson .studio-mode{color:var(--violet)!important;background:var(--pale)!important}
 #lessonNav .lesson .lesson-summary{justify-content:flex-start;background:#f5f4ff!important;color:#534495!important;box-shadow:0 0 0 3px white;z-index:3;top:-14px}
 #lessonNav .lesson-summary::after {display:none}
 #lessonNav .lesson .studio-mode{font-weight:700}
 .studio-mode span{margin-left:auto;font-size:11px;text-decoration:underline;text-underline-offset:3px}
-#lessonNav .level-title{font:700 10px/1.4 Studio,sans-serif;margin:3px 4px;color:#65647e;letter-spacing:.5px}
+#lessonNav .level-title{font:700 10px/1.4 var(--studio-text);margin:3px 4px;color:#65647e;letter-spacing:.5px}
 #lessonNav .task-locked-note {margin:5px 0;background:#f6f6fc;border:0;color:#60617a;font-size:12px}
-#lessonNav .task-button{position:relative;display:flex;gap:4px;padding:9px 7px;align-items:center;margin:0;background:white;color:#393957;font:13px/1.4 Studio,sans-serif;overflow-wrap:anywhere;border-radius:10px}
+#lessonNav .task-button{position:relative;display:flex;gap:4px;padding:9px 7px;align-items:center;margin:0;background:white;color:#393957;font:15px/1.4 var(--studio-text);overflow-wrap:anywhere;border-radius:10px}
 #lessonNav .task-button .task-stars {display:none}
 #lessonNav .task-button.solved{background:#e1f8f2;color:#116c57}
 #lessonNav .task-button.active{background:var(--violet);color:white}
@@ -74,12 +79,12 @@ body :is(button,input,summary,select):focus-visible{outline:3px solid #9777ff;ou
 #mainApp .top,.lesson10-shell .lesson10-toolbar {position:relative;padding:23px 28px;background:#e6e2ff;border-radius:24px;overflow:hidden;min-height:150px;overflow-wrap:anywhere}
 #mainApp .top.studio-art {padding-right:clamp(210px,25vw,365px)}
 .studio-art::after {content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);width:clamp(204px,25vw,360px);aspect-ratio:360/156;background:url(lesson-keys.svg) no-repeat center var(--lesson-art)/100% 1200%;pointer-events:none}
-#mainApp #lessonBadge {background:white;color:#5a3bcd;display:inline-block;max-width:100%;font:700 12px/1.45 Studio,sans-serif;border-radius:16px;padding:5px 12px;letter-spacing:.1px}
+#mainApp #lessonBadge {background:white;color:#5a3bcd;display:inline-block;max-width:100%;font:700 12px/1.45 var(--studio-text);border-radius:16px;padding:5px 12px;letter-spacing:.1px}
 #mainApp #taskTitle{margin:12px 0 6px;font:700 clamp(25px,2.4vw,36px)/1.18 var(--title);color:var(--ink);letter-spacing:-.8px}
-#mainApp #taskShort{font:15px/1.45 Studio,sans-serif;color:#554e78;margin:0}
+#mainApp #taskShort{font:15px/1.45 var(--studio-text);color:#554e78;margin:0}
 #taskView>.card{background:white;border:1px solid var(--rule);border-radius:20px;box-shadow:none;padding:22px;min-width:0}
 #taskView>.card>h3 {font:700 21px/1.25 var(--title);letter-spacing:-.45px;color:var(--ink);margin:0 0 16px}
-#taskView #taskProblem {color:var(--ink);font:16px/1.62 Studio,sans-serif;overflow-wrap:anywhere}
+#taskView #taskProblem {color:var(--ink);font:17px/1.62 var(--studio-text);overflow-wrap:anywhere}
 .studio-rainbow {display:grid;gap:8px;margin:17px 0}
 .studio-rainbow>div {display:grid;align-items:center;grid-template-columns:26% 14% 1fr;gap:3px;background:var(--paper);border-radius:11px;padding:10px 12px;font-size:15px}
 .studio-rainbow code:before{content:'';display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:50%;background:#20b988}
@@ -139,7 +144,7 @@ body :is(button,input,summary,select):focus-visible{outline:3px solid #9777ff;ou
 #editorCard .result-label:has(#stopRunButton[hidden]){display:none}
 #editorCard .io-block:not(:has(.console.show)):after{content:"Здесь появится результат запуска";display:block;color:#a6abc9;font:14px/1.5 monospace;margin:15px 0 3px}
 #editorCard:not(:has(#editorWrap[hidden]))>.actions{align-items:center;margin:0 0 9px;padding:10px;gap:8px;background:#282942;border-radius:15px}
-#editorCard .actions :is(.action,#debugOpenButton){padding:12px 14px;min-height:44px;font:700 14px Studio,Arial,sans-serif;box-shadow:none;border:none;border-radius:11px;cursor:pointer}
+#editorCard .actions :is(.action,#debugOpenButton){padding:12px 14px;min-height:44px;font:700 14px var(--studio-text);box-shadow:none;border:none;border-radius:11px;cursor:pointer}
 #editorCard .actions #interactiveRunButton{background:#404361;color:white}
 #editorCard .actions #debugOpenButton{background:transparent!important;color:#e3e3fc!important;font:700 13px Studio,sans-serif!important;padding:10px!important;box-shadow:none!important}
 #editorCard .actions #runButton{background:#7150ed;color:white;margin-left:auto}
@@ -195,7 +200,7 @@ body.studio-wide .CodeMirror-hints{z-index:190}
  #mainApp .mobile-menu-toggle,#mainApp .mobile-menu-close{background:var(--pale);color:var(--violet);border:1px solid #ded9fd;border-radius:12px}
  #mainApp .top,#mainApp #taskView{margin-bottom:12px}
  #taskView>.card{padding:16px}
- #taskView #taskProblem{font-size:15px}
+ #taskView #taskProblem{font-size:16px}
  #taskView #editorCard:not(:has(#editorWrap[hidden])){padding:0 11px 12px}
  #editorCard :is(.studio-file,.io-block){margin:0 -11px;padding-left:14px;padding-right:14px}
  #taskView #editorCard>.actions>*{flex:auto}

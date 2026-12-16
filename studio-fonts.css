@@ -1,0 +1,7 @@
+/* Общая типографика сайта и встроенных уроков. */
+@font-face{font-family:Manrope;src:url(Manrope_400Regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url(Manrope_700Bold.woff) format("woff");font-weight:600 900;font-display:swap}
+@font-face{font-family:Montserrat;src:url(Montserrat_700Bold.woff) format("woff");font-weight:600 900;font-display:swap}
+:root{--studio-text:Manrope,Arial,sans-serif;--title:Montserrat,var(--studio-text)}
+html body{font-family:var(--studio-text)}
+html :is(h1,h2,h3,h4,h5,h6){font-family:var(--title)}

@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Занятие 10 — Турнир программистов</title>
+<link rel="stylesheet" href="studio-fonts.css?v=1">
 <style>
 :root{--bg:#f3f6fc;--ink:#17233b;--muted:#64738c;--blue:#3977f6;--edge:#dce5f3;--violet:#8057df;--green:#139366;--orange:#e99a36;--white:#fff;--shadow:0 12px 30px #273e6720}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Segoe UI,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1220px;margin:0 auto;padding:22px 18px 50px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--studio-text)}button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1220px;margin:0 auto;padding:22px 18px 50px}
 .topline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:17px 0 6px;font-size:13px;color:var(--muted)}.bar{height:8px;background:#e1e9f5;border-radius:99px;overflow:hidden}.fill{height:100%;width:0%;background:linear-gradient(90deg,#3977f6,#6dd3bb);transition:width .25s}
 .tabs{display:flex;gap:7px;overflow-x:auto;padding:16px 0 12px}.tab{border:1px solid var(--edge);background:#fff;border-radius:12px;padding:10px 15px;white-space:nowrap;color:#506179;font-weight:800}.tab.selected{background:var(--ink);color:#fff;border-color:var(--ink)}.tab small{background:#eef2f9;color:#64738c;padding:2px 6px;border-radius:99px;margin-left:5px}.tab.selected small{background:#ffffff22;color:#fff}
 .panel{display:none}.panel.selected{display:block}.card{border-radius:18px;border:1px solid var(--edge);background:#fff;padding:20px 22px;margin:0 0 15px;box-shadow:0 5px 18px #273e6710}.card h2{font-size:23px;margin:0 0 9px;letter-spacing:-.025em}.card h3{font-size:17px;margin:0 0 9px}.lead{font-size:15px;color:var(--muted);margin:0 0 16px}.hint{padding:13px 15px;background:#edf4ff;border-left:4px solid var(--blue);border-radius:9px;margin:14px 0;color:#314c84}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:14px}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0}.rule{background:#f7f9fe;border:1px solid var(--edge);border-radius:13px;text-align:center;padding:15px 9px}.rule b{display:block;font-size:34px}.rule span{display:block;font-weight:750;font-size:14px}.rule small{display:block;color:var(--muted)}
@@ -23,9 +24,6 @@ code{background:#eff3fa;padding:2px 5px;border-radius:5px;color:#2453ad;font:13p
 .two>*,.cols>*,.rules>*{min-width:0}
 @media(max-width:540px){.rules{grid-template-columns:1fr}.tab{font-size:13px}.tab small{display:none}.card{padding:14px}.card h2{font-size:19px}}
 :root{--bg:#f6f6fc;--ink:#1c1c38;--muted:#62647d;--blue:#6041dc;--edge:#e8e7f2;--violet:#6041dc}
-@font-face{font-family:Studio;src:url(Inter_400Regular.woff);font-display:swap}
-@font-face{font-family:Studio;src:url(Inter_700Bold.woff);font-weight:600 900;font-display:swap}
-body{font-family:Studio,Arial,sans-serif}
 .tab.selected{color:white;background:var(--blue);border-color:var(--blue)}
 .tab.selected small{background:#ffffff25;color:white}
 </style>

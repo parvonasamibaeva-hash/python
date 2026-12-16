@@ -41,9 +41,9 @@
 
 /* Кабинеты */
 :is(#teacherDashboardView,#studentDashboardView) {
-  max-width:1220px;color:var(--ink);font:14px/1.5 Studio,Arial,sans-serif;overflow-wrap:anywhere;
+  max-width:1220px;color:var(--ink);font:14px/1.5 var(--studio-text);overflow-wrap:anywhere;
 }
-:is(#teacherDashboardView,#studentDashboardView) :is(button,input,select,textarea) {font-family:Studio,sans-serif;max-width:100%;min-width:0}
+:is(#teacherDashboardView,#studentDashboardView) :is(button,input,select,textarea) {font-family:var(--studio-text);max-width:100%;min-width:0}
 :is(.teacher-dashboard-overview-head,.teacher-dashboard-head,.student-dashboard-head) {
   background:#ebe7ff;border-radius:22px;padding:24px 28px;margin-bottom:16px;align-items:center;
 }
@@ -63,7 +63,7 @@
 :is(.teacher-dashboard-actions,.student-dashboard-actions) {display:flex;flex-wrap:wrap;gap:8px}
 #teacherDashboardView .teacher-dashboard-actions {flex:1 1 100%}
 :is(#teacherDashboardView,#studentDashboardView) :is(.teacher-dashboard-action,.student-dashboard-action,#roomRefresh,.access-bulk button) {
-  font:700 13px/1.3 Studio,sans-serif;padding:11px 14px;background:white;border:1px solid #dbd9ed;color:#39375a;border-radius:11px;
+  font:700 13px/1.3 var(--studio-text);padding:11px 14px;background:white;border:1px solid #dbd9ed;color:#39375a;border-radius:11px;
 }
 :is(#teacherDashboardView,#studentDashboardView) :is(.teacher-dashboard-action.primary,.student-dashboard-action.primary,.student-solution-open:enabled,#roomRefresh),
 #teacherDashboardView #accountManager #createStudentButton,#teacherDashboardView #accountManager .account-row [data-view-id] {
@@ -78,7 +78,7 @@
 #teacherDashboardView :is(#classroomPanel,.teacher-dashboard-card,.teacher-manual-review,.teacher-stat-card),
 #studentDashboardView .student-profile-card,#teacherDashboardView #accountManager:not([hidden]) {
   padding:22px;border-radius:20px;box-shadow:0 4px 14px #201d5610;border:1px solid var(--rule);background:white;
-  font-family:Studio,sans-serif;color:var(--ink);margin-bottom:16px;
+  font-family:var(--studio-text);color:var(--ink);margin-bottom:16px;
 }
 #teacherDashboardView #classroomPanel {padding:16px 22px}
 #teacherDashboardView #classroomPanel summary {color:#342874;font:700 17px var(--title)}
@@ -87,18 +87,18 @@
 #studentDashboardView :is(.student-profile-note,.student-dashboard-note,.student-progress-label,.student-solution-meta),
 #teacherDashboardView :is(.teacher-stat-note,.teacher-stat-label,.teacher-lesson-subtitle,.access-source,.access-topic) {color:var(--muted);font-size:13px}
 #teacherDashboardView #accountManager #newStudentName,#teacherDashboardView select,#teacherDashboardView textarea,#teacherDashboardView .teacher-report-filters input {
-  font:14px/1.45 Studio,sans-serif;color:var(--ink);background:white;border:1px solid #cfcee3;border-radius:10px;padding:10px 12px;
+  font:14px/1.45 var(--studio-text);color:var(--ink);background:white;border:1px solid #cfcee3;border-radius:10px;padding:10px 12px;
 }
-#teacherDashboardView #accountManager #createStudentButton {font:700 14px/1.5 Studio,sans-serif}
+#teacherDashboardView #accountManager #createStudentButton {font:700 14px/1.5 var(--studio-text)}
 #teacherDashboardView #accountManager .account-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
 #teacherDashboardView #accountManager .account-row {background:#f8f8fe;border-color:var(--rule);border-radius:16px;padding:16px;flex-wrap:wrap}
 #teacherDashboardView #accountManager .account-row strong {color:var(--ink);font:700 17px var(--title)}
 #teacherDashboardView #accountManager .account-row small {color:var(--muted);font-size:13px}
 #teacherDashboardView #accountManager .account-row>div {min-width:0;max-width:100%}
-#teacherDashboardView #accountManager .account-row button,#teacherDashboardView #accountManager #changeTeacherCodeButton {font:700 13px Studio,sans-serif;color:#414063;border-color:#d6d4e9;border-radius:10px}
+#teacherDashboardView #accountManager .account-row button,#teacherDashboardView #accountManager #changeTeacherCodeButton {font:700 13px var(--studio-text);color:#414063;border-color:#d6d4e9;border-radius:10px}
 #teacherDashboardView #accountManager :is(.lesson-access-manager,.task-access-manager) {background:var(--paper);border:0;border-radius:18px;margin-top:24px}
 #teacherDashboardView .access-tabs {background:#e7e4f8}
-#teacherDashboardView :is(.access-tabs,.access-choice) button {color:#50506c;font-family:Studio,sans-serif}
+#teacherDashboardView :is(.access-tabs,.access-choice) button {color:#50506c;font-family:var(--studio-text)}
 #teacherDashboardView :is(.access-tabs,.access-choice) button[aria-pressed=true] {color:white;background:var(--violet)}
 #teacherDashboardView .access-closed .access-status {color:#5d5c74}
 #teacherDashboardView .access-open .access-status {background:#dcf7ee;color:#12654e}
@@ -147,20 +147,20 @@ body:is(.teacher-dashboard-mode,.student-dashboard-mode) #lessonSidebar button.a
 
 /* Окно теории */
 #theoryModal .modal-card {
-  background:white;color:var(--ink);font:15px/1.6 Studio,sans-serif;
+  background:white;color:var(--ink);font:15px/1.6 var(--studio-text);
   padding:clamp(14px,2.1vw,30px);box-shadow:0 24px 80px #11112a33;
 }
 #theoryModal .modal-head {display:flex;align-items:center;gap:8px;padding:0 0 16px}
 #theoryModal #modalTitle {color:var(--ink);font:700 clamp(20px,2vw,27px)/1.25 var(--title);margin:0 auto 0 0}
 #theoryModal :is(#closeTheory,#askInTheory) {
-  background:var(--pale);color:#4b31ae;border:0;border-radius:11px;font:700 14px Studio,sans-serif;padding:11px;
+  background:var(--pale);color:#4b31ae;border:0;border-radius:11px;font:700 14px var(--studio-text);padding:11px;
 }
 #theoryModal #closeTheory {font-size:21px;padding:6px 12px}
 #theoryModal :is(#closeTheory,#askInTheory):hover {color:white;background:var(--violet)}
 #theoryModal .strings-theory-only {padding:0;background:white}
 #theoryModal .strings-lead {
   border:0;background:#ebe7ff;box-shadow:none;padding:22px 220px 22px 22px;
-  color:var(--ink);font:700 16px/1.6 Studio,sans-serif;
+  color:var(--ink);font:700 16px/1.6 var(--studio-text);
 }
 #theoryModal .strings-lead:before {color:#5633c9;font-size:12px}
 #theoryModal .strings-lead::after {width:190px;background-position-y:90.90909%}
@@ -170,7 +170,7 @@ body:is(.teacher-dashboard-mode,.student-dashboard-mode) #lessonSidebar button.a
 #theoryModal .strings-theory-number {color:white;background:var(--violet);box-shadow:none}
 #theoryModal .strings-theory-heading {font:700 17px/1.35 var(--title)}
 #theoryModal .strings-theory-tag {color:#49486c;font-size:12px}
-#theoryModal .strings-theory-content>p {font:15px/1.65 Studio,sans-serif;color:#414158}
+#theoryModal .strings-theory-content>p {font:15px/1.65 var(--studio-text);color:#414158}
 #theoryModal .strings-theory-example {border-color:var(--rule);box-shadow:none;min-width:0}
 #theoryModal .strings-code {color:#f5f4ff;background:var(--night);font:14px/1.65 Consolas,monospace;border:0;box-shadow:none}
 @media(max-width:1100px){
