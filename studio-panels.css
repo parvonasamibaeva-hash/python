@@ -1,0 +1,209 @@
+/* Панель отладки, терминал и комментарии к строкам кода */
+#editorCard #debugPanel {
+  background:#262742!important;border:1px solid #49496b!important;
+  border-radius:16px!important;box-shadow:none!important;margin:6px 0 16px!important;
+}
+#editorCard #debugPanel :is(.debug-head,.debug-controls) {
+  background:transparent!important;color:white!important;border:0!important;
+}
+#editorCard #debugPanel .debug-title {font:700 17px var(--title);color:white}
+#editorCard #debugPanel .debug-title+div {font:13px/1.45 Studio,sans-serif!important;color:#c0c5e1!important}
+#editorCard #debugPanel .debug-controls {padding:0 16px 15px!important}
+#editorCard #debugPanel .debug-layout {padding:0!important}
+#editorCard #debugPanel button,#editorCard #console .debug-input-row button {
+  background:#393b5c!important;color:white!important;box-shadow:none!important;
+  border:1px solid #525678!important;font:700 13px Studio,sans-serif!important;border-radius:10px!important;
+}
+#editorCard #debugPanel button:disabled {background:#292c47!important;opacity:1!important;color:#a6abc8!important;border-color:#404464!important}
+#editorCard #debugPanel #debugNextButton:enabled,#editorCard #console .debug-input-row button {
+  background:#c1afff!important;color:#201744!important;border-color:transparent!important;
+}
+#editorCard #debugPanel button:enabled:hover {filter:brightness(1.16)}
+#editorCard #console .debug-input-row {background:#22243d;flex-wrap:wrap}
+#editorCard #console .debug-input-row input {background:#15172c;border-color:#777ba3;font-size:14px;flex:1 1 135px}
+#editorCard #console .debug-input-row input::placeholder {color:#b4bad3}
+#editorCard #consoleOutput.debug-output-mode {font-size:14px!important;line-height:1.55!important}
+#editorWrap .CodeMirror .cm-debug-current-gutter {background:#bdaaff!important;color:#241c46!important}
+#editorWrap .CodeMirror .debug-inline-widget {
+  --marker:#c5b7ff;background:#2c2d4d!important;color:#eef0ff!important;
+  border:0!important;border-left:3px solid var(--marker)!important;border-radius:3px 10px 10px 3px!important;
+  padding:9px 13px!important;font:13px/1.55 Studio,sans-serif!important;
+}
+#editorWrap .debug-inline-widget.is-output {--marker:#80e7c7}
+#editorWrap .debug-inline-widget.is-condition {--marker:#ffcf80}
+#editorWrap .debug-inline-widget.is-error {--marker:#ffa5b7}
+#editorWrap .debug-inline-widget .debug-inline-title {color:var(--marker)!important;font:700 13px/1.5 Studio,sans-serif!important}
+#editorWrap .debug-inline-widget .debug-inline-detail {color:#edf0ff!important;font:13px/1.5 Studio,sans-serif!important}
+#editorWrap .debug-inline-widget :is(.debug-inline-var,.debug-inline-output) {
+  background:#1b1c34!important;border-color:#464765!important;color:#a3f4dc!important;font:14px/1.5 monospace!important;
+}
+#editorWrap .debug-inline-widget .debug-inline-var:before {color:#a7abcc!important}
+
+/* Кабинеты */
+:is(#teacherDashboardView,#studentDashboardView) {
+  max-width:1220px;color:var(--ink);font:14px/1.5 Studio,Arial,sans-serif;overflow-wrap:anywhere;
+}
+:is(#teacherDashboardView,#studentDashboardView) :is(button,input,select,textarea) {font-family:Studio,sans-serif;max-width:100%;min-width:0}
+:is(.teacher-dashboard-overview-head,.teacher-dashboard-head,.student-dashboard-head) {
+  background:#ebe7ff;border-radius:22px;padding:24px 28px;margin-bottom:16px;align-items:center;
+}
+.teacher-dashboard-overview-head {padding-right:245px;position:relative;overflow:hidden}
+.teacher-dashboard-overview-head::after,#theoryModal .strings-lead::after {
+  content:"";width:215px;aspect-ratio:360/156;position:absolute;right:16px;top:50%;transform:translateY(-50%);
+  background:url(lesson-keys.svg) center 81.81818%/100% 1200% no-repeat;
+}
+:is(#teacherDashboardView,#studentDashboardView) :is(.teacher-dashboard-overview-title,.teacher-dashboard-title,.student-dashboard-title) {
+  font:700 clamp(24px,2.4vw,36px)/1.16 var(--title);color:var(--ink);letter-spacing:-.7px;
+}
+:is(.student-dashboard-kicker,.teacher-dashboard-kicker,#teacherDashboardView .access-eyebrow) {color:#5437c6;letter-spacing:1.1px;font-weight:700}
+:is(.student-dashboard-subtitle,.teacher-dashboard-overview-subtitle,.teacher-dashboard-subtitle) {color:#51516e;line-height:1.5;font-size:14px}
+:is(#teacherDashboardView,#studentDashboardView) h3 {font:700 21px/1.35 var(--title);color:var(--ink)!important}
+:is(.teacher-dashboard-head,.student-dashboard-head) {flex-wrap:wrap}
+:is(.teacher-dashboard-head,.student-dashboard-head)>div:first-child {flex:1 1 390px}
+:is(.teacher-dashboard-actions,.student-dashboard-actions) {display:flex;flex-wrap:wrap;gap:8px}
+#teacherDashboardView .teacher-dashboard-actions {flex:1 1 100%}
+:is(#teacherDashboardView,#studentDashboardView) :is(.teacher-dashboard-action,.student-dashboard-action,#roomRefresh,.access-bulk button) {
+  font:700 13px/1.3 Studio,sans-serif;padding:11px 14px;background:white;border:1px solid #dbd9ed;color:#39375a;border-radius:11px;
+}
+:is(#teacherDashboardView,#studentDashboardView) :is(.teacher-dashboard-action.primary,.student-dashboard-action.primary,.student-solution-open:enabled,#roomRefresh),
+#teacherDashboardView #accountManager #createStudentButton,#teacherDashboardView #accountManager .account-row [data-view-id] {
+  background:var(--violet);color:white;border-color:var(--violet);
+}
+:is(#teacherDashboardView,#studentDashboardView) button:enabled:hover {filter:brightness(.95)}
+.studio-jump {display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;background:var(--paper);padding:6px 0;position:sticky;top:0;z-index:5}
+.studio-jump button {cursor:pointer;border:1px solid #dfdbf2;border-radius:12px;padding:10px 12px;color:#433683;background:white;font-size:13px;font-weight:700}
+.studio-jump button:is(:hover,:focus-visible) {background:var(--violet);color:white}
+#teacherDashboardView :is(#studioReports,#teacherManualReviewPanel,#classroomPanel,#accountManager,#lessonAccessManager,#taskAccessManager,.teacher-lesson-card) {scroll-margin-top:135px}
+#teacherDashboardView :is(.teacher-dashboard-overview,.teacher-dashboard-detail) {border:none;background:none;box-shadow:none;padding:0}
+#teacherDashboardView :is(#classroomPanel,.teacher-dashboard-card,.teacher-manual-review,.teacher-stat-card),
+#studentDashboardView .student-profile-card,#teacherDashboardView #accountManager:not([hidden]) {
+  padding:22px;border-radius:20px;box-shadow:0 4px 14px #201d5610;border:1px solid var(--rule);background:white;
+  font-family:Studio,sans-serif;color:var(--ink);margin-bottom:16px;
+}
+#teacherDashboardView #classroomPanel {padding:16px 22px}
+#teacherDashboardView #classroomPanel summary {color:#342874;font:700 17px var(--title)}
+#teacherDashboardView #accountManager h3 {font:700 20px/1.4 var(--title)}
+#teacherDashboardView #accountManager .student-dashboard-note,
+#studentDashboardView :is(.student-profile-note,.student-dashboard-note,.student-progress-label,.student-solution-meta),
+#teacherDashboardView :is(.teacher-stat-note,.teacher-stat-label,.teacher-lesson-subtitle,.access-source,.access-topic) {color:var(--muted);font-size:13px}
+#teacherDashboardView #accountManager #newStudentName,#teacherDashboardView select,#teacherDashboardView textarea,#teacherDashboardView .teacher-report-filters input {
+  font:14px/1.45 Studio,sans-serif;color:var(--ink);background:white;border:1px solid #cfcee3;border-radius:10px;padding:10px 12px;
+}
+#teacherDashboardView #accountManager #createStudentButton {font:700 14px/1.5 Studio,sans-serif}
+#teacherDashboardView #accountManager .account-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
+#teacherDashboardView #accountManager .account-row {background:#f8f8fe;border-color:var(--rule);border-radius:16px;padding:16px;flex-wrap:wrap}
+#teacherDashboardView #accountManager .account-row strong {color:var(--ink);font:700 17px var(--title)}
+#teacherDashboardView #accountManager .account-row small {color:var(--muted);font-size:13px}
+#teacherDashboardView #accountManager .account-row>div {min-width:0;max-width:100%}
+#teacherDashboardView #accountManager .account-row button,#teacherDashboardView #accountManager #changeTeacherCodeButton {font:700 13px Studio,sans-serif;color:#414063;border-color:#d6d4e9;border-radius:10px}
+#teacherDashboardView #accountManager :is(.lesson-access-manager,.task-access-manager) {background:var(--paper);border:0;border-radius:18px;margin-top:24px}
+#teacherDashboardView .access-tabs {background:#e7e4f8}
+#teacherDashboardView :is(.access-tabs,.access-choice) button {color:#50506c;font-family:Studio,sans-serif}
+#teacherDashboardView :is(.access-tabs,.access-choice) button[aria-pressed=true] {color:white;background:var(--violet)}
+#teacherDashboardView .access-closed .access-status {color:#5d5c74}
+#teacherDashboardView .access-open .access-status {background:#dcf7ee;color:#12654e}
+#teacherDashboardView :is(.access-number,.teacher-task-number) {background:var(--pale);color:#5034bd}
+#teacherDashboardView .teacher-stat-card {margin-bottom:0}
+#teacherDashboardView .teacher-stat-value {color:var(--violet);font-family:var(--title)}
+#teacherDashboardView .teacher-task-row {border-color:var(--rule)}
+#teacherDashboardView .teacher-report-filters {background:white;border-color:var(--rule);border-radius:16px}
+#teacherDashboardView .teacher-report-filters>* {min-width:0}
+#studioReports {margin:30px 0 0}
+#studentDashboardView .student-dashboard-shell {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:16px}
+.student-dashboard-shell>* {grid-column:1/-1;min-width:0}
+.student-dashboard-shell>.student-profile-card:nth-of-type(-n+2) {grid-column:auto}
+#studentDashboardView .student-profile-name {font:700 25px var(--title);color:var(--ink)}
+#studentDashboardView :is(.student-progress-number,.student-progress-percent,.student-lesson-percent) {color:#5533c8;font-family:var(--title)}
+#studentDashboardView :is(.student-progress-track,.student-lesson-track) {background:#e9e7fa}
+#studentDashboardView :is(.student-progress-fill,.student-lesson-fill) {background:var(--violet)}
+#studentDashboardView .student-solution-row {background:var(--paper);border:0;border-radius:14px}
+#studentDashboardView .student-solution-title {font-size:15px;color:var(--ink)}
+#teacherLessonCards,#studentLessonCards {grid-template-columns:repeat(auto-fit,minmax(min(100%,278px),1fr))}
+:is(#teacherLessonCards,#studentLessonCards)>:is(.teacher-lesson-card,.student-lesson-card) {
+  border-radius:18px;position:relative;background:white;color:var(--ink);padding:18px;border:1px solid #e1def2;box-shadow:0 3px 10px #201d5608;
+}
+#teacherLessonCards .teacher-lesson-card:hover {border-color:#9c85f5;filter:none;background:#fbfaff}
+:is(.teacher-lesson-card,.student-lesson-card)::before {
+  content:"";position:absolute;right:10px;top:8px;width:min(45%,118px);aspect-ratio:360/156;border-radius:12px;
+  background:#e6e2ff url(lesson-keys.svg) no-repeat center var(--lesson-art)/100% 1200%;
+}
+:is(.teacher-lesson-number,.student-lesson-number) {color:#5633c9;min-height:42px;padding-top:5px}
+:is(.teacher-lesson-title,.student-lesson-title) {color:var(--ink);font:700 18px/1.3 var(--title)}
+:is(.teacher-lesson-progress,.student-lesson-subtitle) {color:var(--muted);font-size:13px}
+.teacher-lesson-arrow {color:var(--violet);background:var(--pale)}
+/* В групповой строке отчёта три поля: номер, задача и результат. */
+#teacherDashboardView .teacher-task-row {grid-template-columns:46px minmax(0,1fr) minmax(160px,35%)}
+#teacherDashboardView .teacher-task-count {color:#5533c8}
+#teacherDashboardView .teacher-task-number {padding:5px;border-radius:8px;text-align:center}
+#teacherDashboardView .teacher-dashboard-card:has(.teacher-student-table) {overflow-x:auto}
+#teacherDashboardView .teacher-student-table :is(th,td) {min-width:110px}
+#teacherDashboardView .teacher-dashboard-card {min-width:0}
+#editorWrap .CodeMirror .cm-debug-current-gutter .CodeMirror-linenumber {color:#241c46}
+#editorWrap .CodeMirror .cm-debug-error-gutter .CodeMirror-linenumber {color:#8e2239}
+#editorWrap .debug-inline-widget .debug-inline-vars {border-color:#535575!important}
+#studentDashboardView .student-profile-row .student-dashboard-actions {display:none}
+body:is(.teacher-dashboard-mode,.student-dashboard-mode) #sessionBar .studio-crumb {visibility:hidden}
+body:is(.teacher-dashboard-mode,.student-dashboard-mode) #lessonSidebar button.active:is(.teacher-dashboard-button,.student-dashboard-button) {background:var(--violet);color:white}
+
+/* Окно теории */
+#theoryModal .modal-card {
+  background:white;color:var(--ink);font:15px/1.6 Studio,sans-serif;
+  padding:clamp(14px,2.1vw,30px);box-shadow:0 24px 80px #11112a33;
+}
+#theoryModal .modal-head {display:flex;align-items:center;gap:8px;padding:0 0 16px}
+#theoryModal #modalTitle {color:var(--ink);font:700 clamp(20px,2vw,27px)/1.25 var(--title);margin:0 auto 0 0}
+#theoryModal :is(#closeTheory,#askInTheory) {
+  background:var(--pale);color:#4b31ae;border:0;border-radius:11px;font:700 14px Studio,sans-serif;padding:11px;
+}
+#theoryModal #closeTheory {font-size:21px;padding:6px 12px}
+#theoryModal :is(#closeTheory,#askInTheory):hover {color:white;background:var(--violet)}
+#theoryModal .strings-theory-only {padding:0;background:white}
+#theoryModal .strings-lead {
+  border:0;background:#ebe7ff;box-shadow:none;padding:22px 220px 22px 22px;
+  color:var(--ink);font:700 16px/1.6 Studio,sans-serif;
+}
+#theoryModal .strings-lead:before {color:#5633c9;font-size:12px}
+#theoryModal .strings-lead::after {width:190px;background-position-y:90.90909%}
+#theoryModal .strings-theory-roadmap span {background:var(--paper);color:#44397a;border:0;box-shadow:none;font-size:13px;border-radius:10px}
+#theoryModal .strings-theory-topic {box-shadow:none;border:1px solid var(--rule);border-radius:17px}
+#theoryModal .strings-theory-topic>summary {color:var(--ink);padding:14px}
+#theoryModal .strings-theory-number {color:white;background:var(--violet);box-shadow:none}
+#theoryModal .strings-theory-heading {font:700 17px/1.35 var(--title)}
+#theoryModal .strings-theory-tag {color:#49486c;font-size:12px}
+#theoryModal .strings-theory-content>p {font:15px/1.65 Studio,sans-serif;color:#414158}
+#theoryModal .strings-theory-example {border-color:var(--rule);box-shadow:none;min-width:0}
+#theoryModal .strings-code {color:#f5f4ff;background:var(--night);font:14px/1.65 Consolas,monospace;border:0;box-shadow:none}
+@media(max-width:1100px){
+  #studentDashboardView .student-dashboard-shell {grid-template-columns:minmax(0,1fr)}
+  #teacherDashboardView .teacher-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #teacherDashboardView .teacher-dashboard-head {flex-direction:row}
+}
+@media(max-width:900px){
+  .studio-jump {position:static}
+  #teacherDashboardView .teacher-dashboard-overview-head {padding:20px}
+  .teacher-dashboard-overview-head::after {display:none}
+  #teacherDashboardView .teacher-report-filters {flex-wrap:wrap}
+  #teacherDashboardView .teacher-task-row {grid-template-columns:42px minmax(0,1fr);gap:8px}
+  #teacherDashboardView .teacher-task-count {display:block;grid-column:2}
+}
+@media(max-width:700px){
+  #teacherDashboardView :is(.teacher-dashboard-card,.teacher-manual-review,.teacher-stat-card,#classroomPanel,.teacher-dashboard-head),
+  #studentDashboardView :is(.student-profile-card,.student-dashboard-head),#teacherDashboardView #accountManager:not([hidden]),
+  #teacherDashboardView #accountManager :is(.lesson-access-manager,.task-access-manager) {padding:14px}
+  #studentDashboardView .student-dashboard-head {align-items:stretch}
+  #studentDashboardView .student-dashboard-head>div:first-child {flex:auto}
+  #teacherDashboardView .teacher-stat-label {font-size:11px}
+  #teacherDashboardView .teacher-stat-note {font-size:12px}
+  #teacherDashboardView .teacher-stat-value {font-size:22px}
+  #teacherDashboardView .task-access-picker {grid-template-columns:minmax(0,1fr)}
+  #teacherDashboardView :is(.teacher-manual-review-head,.lesson-access-head,.room-controls) {flex-wrap:wrap}
+  #teacherDashboardView :is(.room-controls,.access-picker,.task-access-picker)>* {min-width:0;max-width:100%}
+  #theoryModal .strings-lead {padding:15px;font-size:14px}
+  #theoryModal .strings-lead::after,#theoryModal .strings-theory-tag {display:none}
+  #theoryModal .strings-theory-content {padding:12px}
+  #theoryModal .strings-theory-heading {font-size:15px}
+  #theoryModal .modal-head {flex-wrap:wrap}
+  #theoryModal #modalTitle {flex:1 1 130px}
+  #editorCard #debugPanel .debug-head {flex-wrap:wrap;gap:8px}
+  #editorCard #debugPanel .debug-controls button {flex:1 1 40%;padding:9px 5px!important}
+}

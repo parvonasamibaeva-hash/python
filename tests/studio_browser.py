@@ -8,7 +8,7 @@ try:
     assert p.evaluate("document.fonts.check('16px Studio') && document.fonts.check('bold 18px StudioTitle')")
     assert p.evaluate("""async()=>{
         const img=new Image();
-        img.src='pythons.svg';
+        img.src='lesson-keys.svg';
         await img.decode();
         return img.naturalHeight === 12*156 && img.naturalWidth===360;
     }""")
@@ -20,7 +20,7 @@ try:
         assert p.is_visible(banner)
         pos=p.locator(banner).evaluate("""e=>{
             const style=getComputedStyle(e, '::after');
-            return style.backgroundImage.includes('pythons.svg') && style.backgroundPositionY;
+            return style.backgroundImage.includes('lesson-keys.svg') && style.backgroundPositionY;
         }""")
         assert pos and pos not in seen
         seen.add(pos)

@@ -86,6 +86,16 @@ window.PythonStudio=(()=>{
   const hint=by('hintButton');
   function mount(){
     desktop.addEventListener('click',labelMenu);
+    document.querySelectorAll('.studio-jump [data-jump]').forEach(button=>{
+      button.addEventListener('click',()=>{
+        const section=by(button.dataset.jump);
+        if(section.hidden)return;
+        if(section.tagName==='DETAILS')section.open=true;
+        section.tabIndex=-1;
+        section.focus({preventScroll:true});
+        section.scrollIntoView({block:'start'});
+      });
+    });
     by('lessonNav').addEventListener('click',event=>{
       if(!event.target.closest('.lesson-head'))return;
       const active=by('lessonNav').querySelector('.studio-current.open .lesson-head');
@@ -144,12 +154,12 @@ window.PythonStudio=(()=>{
     if(num&&!t.moduleSection)b.dataset.number=num[1];
     if(b.classList.contains('active'))b.setAttribute('aria-current','step');
   }
-  function mascot(target,id){
+  function lessonArt(target,id){
     target.classList.toggle('studio-art',id>0&&id<=12);
-    target.style.setProperty('--snake',(id-1)*100/11+'%');
+    target.style.setProperty('--lesson-art',(id-1)*100/11+'%');
   }
   function show(id,task){
-    mascot(top,id);
+    lessonArt(top,id);
     section(id);
     toggle.open=false;
     const rainbow=task?.key==='12-9';
@@ -171,10 +181,10 @@ window.PythonStudio=(()=>{
   }
   function reset(){
     if(document.body.classList.contains('studio-wide'))wide(false);
-    mascot(top,0);crumb.textContent='';card.classList.remove('studio-normal');
+    lessonArt(top,0);crumb.textContent='';card.classList.remove('studio-normal');
     preset.open=!!by('stdinInput').value;
   }
-  mascot(document.querySelector('.lesson10-toolbar'),10);
+  lessonArt(document.querySelector('.lesson10-toolbar'),10);
   function section(id){
     crumb.textContent=id?'Занятие '+id:'';
   }
