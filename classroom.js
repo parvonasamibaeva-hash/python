@@ -28,6 +28,8 @@ window.Classroom=(()=>{
     if(modal.classList.contains('show')){
       lesson=Number(modal.dataset.lesson);
       section=modal.dataset.section||'theory';
+    }else if(document.body.classList.contains('quiz-mode')){
+      section='quiz';lesson=Number(activeQuizLesson);
     }else if(document.body.classList.contains('lesson10-mode')){
       lesson=10;section='tournament';
       const id=byId('lesson10Frame')?.contentDocument?.querySelector('.panel.selected')?.id;
@@ -35,8 +37,6 @@ window.Classroom=(()=>{
       if(task)failed=Number(state.attempts['10-'+task]||0);
       if(id==='warmup')section='quiz';
       if(id==='theory')section='theory';
-    }else if(document.body.classList.contains('quiz-mode')){
-      section='quiz';lesson=Number(activeQuizLesson);
     }else if(freeTerminalLesson!==null){
       section='practice';lesson=freeTerminalLesson==='11-exp1'?11:Number(freeTerminalLesson);
     }else{

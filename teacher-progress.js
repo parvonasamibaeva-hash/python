@@ -102,9 +102,8 @@ const TeacherProgress=(()=>{
   function paint(ctx,changed){
     if(!live(ctx)||!changed.size||!ctx.ready)return;
     renderNav();
-    if([...changed].some(k=>k.startsWith('10-')))window.refreshTeacherTournament?.();
     if(!changed.has(state.currentKey)||freeTerminalLesson!==null)return;
-    if(document.body.classList.contains('quiz-mode')||document.body.classList.contains('lesson10-mode'))return;
+    if(document.body.classList.contains('quiz-mode')||document.body.classList.contains('lesson10-mode')&&!document.body.classList.contains('lesson10-project'))return;
     if(interactiveRunButton.disabled||document.getElementById('debugPanel').classList.contains('open')){
       ctx.refreshKey=state.currentKey;
       return;
