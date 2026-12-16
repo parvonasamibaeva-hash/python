@@ -33,6 +33,7 @@ try:
         9,
         10,
         18,
+        19,
         1,
         2,
         11,
@@ -42,7 +43,6 @@ try:
         12,
         16,
         17,
-        19,
         20,
         21,
         22,
@@ -57,6 +57,15 @@ try:
 
     display_numbers = list(range(1, 23))
     assert menu_ids(p) == display_numbers
+    grid = show(p, 12).locator('.task-button')
+    assert grid.nth(7).get_attribute('title') == 'Задача 8. Удалите нечётные индексы'
+    assert grid.nth(8).get_attribute('title') == 'Задача 9. Символы всех строк'
+    assert grid.nth(9).get_attribute('title') == 'Задача 10. Список чисел'
+    assert grid.nth(17).get_attribute('title') == 'Задача 18. Суммы двух'
+    assert grid.nth(7).evaluate("""e => {
+        const next=e.nextElementSibling;
+        return next.dataset.number==='9' && next.offsetTop===e.offsetTop && next.offsetLeft>e.offsetLeft;
+    }""")
     for number in range(1, 13):
         summary = show(p, number).get_by_text("Итоги занятия", exact=True)
         assert summary.count() == 1
@@ -306,7 +315,8 @@ try:
     )
     assert tasks(a) == 8
     l.locator(".defer-task").click()
-    a.wait_for_function("currentTask().id===1 && currentTask().lessonId===12")
+    a.wait_for_function("currentTask().id===19 && currentTask().lessonId===12")
+    assert "Отложить №9" in l.locator(".defer-task").inner_text()
     assert not a.evaluate("state.solved['12-18']") and tasks(a) == 9
     a.reload()
     a.wait_for_function("!startingAccount && authSession?.role==='student'")
@@ -321,6 +331,7 @@ try:
     )
     read_strings = "n=int(input())\na=[]\nfor i in range(n):\n    a.append(input())\n"
     solutions = {
+        19: "a=[]\nfor i in range(int(input())):\n    a.extend(input())\nprint(a)",
         1: "n=int(input())\nprint(list(range(1,n+1)))",
         2: "letters='abcdefghijklmnopqrstuvwxyz'\nprint(list(letters[:int(input())]))",
         11: "print(numbers1*2+8*numbers2+numbers3)",
@@ -331,7 +342,6 @@ try:
         16: "n=int(input())\na=[]\nfor i in range(1,n+1):\n    if n%i==0:\n        a.append(i)\nprint(a)",
         17: read_numbers
         + "b=[]\nfor i in range(n-1):\n    b.append(a[i]+a[i+1])\nprint(b)",
-        19: "a=[]\nfor i in range(int(input())):\n    a.extend(input())\nprint(a)",
         20: read_strings
         + "k=int(input())\ns=''\nfor word in a:\n    if len(word)>=k:\n        s+=word[k-1]\nprint(s)",
         21: "a=[]\nx=1\nfor i in range(int(input())):\n    a.append(x)\n    x*=2\nfor x in a:\n    print(x,end=' ')",
@@ -371,6 +381,8 @@ try:
     p.click("#teacherGroupReport")
     assert "Занятие 12" in p.inner_text("#teacherReportView")
     assert "1. Семнадцатый элемент списка" in p.inner_text("#teacherReportView")
+    assert "9. Символы всех строк" in p.inner_text("#teacherReportView")
+    assert "18. Суммы двух" in p.inner_text("#teacherReportView")
     assert "22. Все сразу 1" in p.inner_text("#teacherReportView")
     assert p.locator(
         "#teacherDashboardContent .teacher-task-number"

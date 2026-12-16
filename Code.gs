@@ -461,8 +461,8 @@ function recordManualReviewCompletion_(reviewRow, reviewHeaders, reviewId) {
 
 // Store the review in the existing quiz sheet, in workbook order regardless of shuffle.
 const LIST_REVIEW_ID = 'lists-v1';
-const LIST_TASK_IDS = [4,5,6,7,8,9,10,18,1,2,11,13,14,3,12,16,17,19,20,21,22,15];
-const LIST_OPTIONAL_IDS = [18,11,12,16,17,19,20,21,22,15];
+const LIST_TASK_IDS = [4,5,6,7,8,9,10,18,19,1,2,11,13,14,3,12,16,17,20,21,22,15];
+const LIST_OPTIONAL_IDS = [18,19,11,12,16,17,20,21,22,15];
 const LIST_DEFERRED_COLUMN = 'Отложено · списки';
 const LIST_REVIEW_KEY = ['B','B','A','A','A','C','B','B','E','C','B','C','A','3','E','D','B','B','D','E','B','B','B','D','6','ABDEF','C'];
 function listReviewRecord_(data,session){

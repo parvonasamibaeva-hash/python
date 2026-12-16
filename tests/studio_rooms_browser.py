@@ -32,7 +32,7 @@ try:
     p.set_default_timeout(7000)
     menu = show(p, 12)
     tasks = menu.locator('.task-button')
-    item = tasks.nth(14)
+    item = tasks.nth(15)
     assert 'Алфавит' in item.get_attribute('title')
     tasks.first.click()
     for names in (False, True):
@@ -44,7 +44,7 @@ try:
         assert item.evaluate("e=>e.matches(':hover')")
         values.append(item.evaluate(contrast))
         p.mouse.move(800, 70)
-        tasks.nth(13).focus()
+        tasks.nth(14).focus()
         p.keyboard.press('Tab')
         assert item.evaluate("e=>e.matches(':focus-visible')")
         values.append(item.evaluate(contrast))
