@@ -22,8 +22,8 @@ function setup(){
 
 test('one catalog entry, stable workbook IDs and no bonus in the required total',()=>{
   assert.equal(lesson.accessDefault,false);
-  assert.deepEqual(ids,[4,5,6,7,8,9,10,18,19,1,2,11,13,14,3,12,16,17,20,21,22,15]);
-  assert.deepEqual(lesson.tasks.filter(t=>t.optional).map(t=>t.id),[18,19,11,12,16,17,20,21,22,15]);
+  assert.deepEqual(ids,[4,5,6,7,8,9,10,18,19,15,1,2,11,13,14,3,12,16,17,20,21,22]);
+  assert.deepEqual(lesson.tasks.filter(t=>t.optional).map(t=>t.id),[18,19,15,11,12,16,17,20,21,22]);
   assert.equal(lesson.chapters.length,14);
   assert.equal(lesson.experiment.length,9);
   assert.equal(html.match(/lessons\.push\(window.listsLesson\)/g).length,1);

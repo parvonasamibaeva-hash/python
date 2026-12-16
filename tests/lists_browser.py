@@ -34,6 +34,7 @@ try:
         10,
         18,
         19,
+        15,
         1,
         2,
         11,
@@ -46,7 +47,6 @@ try:
         20,
         21,
         22,
-        15,
     ]
 
     def menu_ids(page):
@@ -60,8 +60,10 @@ try:
     grid = show(p, 12).locator('.task-button')
     assert grid.nth(7).get_attribute('title') == 'Задача 8. Удалите нечётные индексы'
     assert grid.nth(8).get_attribute('title') == 'Задача 9. Символы всех строк'
-    assert grid.nth(9).get_attribute('title') == 'Задача 10. Список чисел'
-    assert grid.nth(17).get_attribute('title') == 'Задача 18. Суммы двух'
+    assert grid.nth(9).get_attribute('title') == 'Задача 10. Все сразу 1'
+    assert grid.nth(10).get_attribute('title') == 'Задача 11. Список чисел'
+    assert grid.nth(18).get_attribute('title') == 'Задача 19. Суммы двух'
+    assert grid.last.get_attribute('title') == 'Задача 22. Трёхзначные числа'
     assert grid.nth(7).evaluate("""e => {
         const next=e.nextElementSibling;
         return next.dataset.number==='9' && next.offsetTop===e.offsetTop && next.offsetLeft>e.offsetLeft;
@@ -332,6 +334,7 @@ try:
     read_strings = "n=int(input())\na=[]\nfor i in range(n):\n    a.append(input())\n"
     solutions = {
         19: "a=[]\nfor i in range(int(input())):\n    a.extend(input())\nprint(a)",
+        15: "print(len(numbers))\nprint(numbers[-1])\nprint(numbers[::-1])\nif 5 in numbers and 17 in numbers:\n    print('YES')\nelse:\n    print('NO')\nprint(numbers[1:-1])",
         1: "n=int(input())\nprint(list(range(1,n+1)))",
         2: "letters='abcdefghijklmnopqrstuvwxyz'\nprint(list(letters[:int(input())]))",
         11: "print(numbers1*2+8*numbers2+numbers3)",
@@ -346,10 +349,12 @@ try:
         + "k=int(input())\ns=''\nfor word in a:\n    if len(word)>=k:\n        s+=word[k-1]\nprint(s)",
         21: "a=[]\nx=1\nfor i in range(int(input())):\n    a.append(x)\n    x*=2\nfor x in a:\n    print(x,end=' ')",
         22: "n=int(input())\na=[]\nx=100\nwhile len(a)<n:\n    if (x//100)*(x//10%10)*(x%10)>=100:\n        a.append(x)\n    x+=1\nfor x in a:\n    print(x,end=' ')",
-        15: "print(len(numbers))\nprint(numbers[-1])\nprint(numbers[::-1])\nif 5 in numbers and 17 in numbers:\n    print('YES')\nelse:\n    print('NO')\nprint(numbers[1:-1])",
     }
     for task_id, solution in solutions.items():
         assert menu_ids(a) == display_numbers[: order_ids.index(task_id) + 1]
+        if task_id == 15:
+            assert "Отложить №10" in l.locator(".defer-task").inner_text()
+            assert 11 not in menu_ids(a)
         solve(task_id, solution)
         a.wait_for_function(f"state.confirmedSolved['12-{task_id}']")
     assert not lesson(b).count()
@@ -382,8 +387,9 @@ try:
     assert "Занятие 12" in p.inner_text("#teacherReportView")
     assert "1. Семнадцатый элемент списка" in p.inner_text("#teacherReportView")
     assert "9. Символы всех строк" in p.inner_text("#teacherReportView")
-    assert "18. Суммы двух" in p.inner_text("#teacherReportView")
-    assert "22. Все сразу 1" in p.inner_text("#teacherReportView")
+    assert "19. Суммы двух" in p.inner_text("#teacherReportView")
+    assert "22. Трёхзначные числа" in p.inner_text("#teacherReportView")
+    assert "10. Все сразу 1" in p.inner_text("#teacherReportView")
     assert p.locator(
         "#teacherDashboardContent .teacher-task-number"
     ).all_text_contents() == [f"№ {i}" for i in display_numbers]
