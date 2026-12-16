@@ -22,6 +22,12 @@ code{background:#eff3fa;padding:2px 5px;border-radius:5px;color:#2453ad;font:13p
 .card+.card{margin-top:12px}
 .two>*,.cols>*,.rules>*{min-width:0}
 @media(max-width:540px){.rules{grid-template-columns:1fr}.tab{font-size:13px}.tab small{display:none}.card{padding:14px}.card h2{font-size:19px}}
+:root{--bg:#f6f6fc;--ink:#1c1c38;--muted:#62647d;--blue:#6041dc;--edge:#e8e7f2;--violet:#6041dc}
+@font-face{font-family:Studio;src:url(Inter_400Regular.woff);font-display:swap}
+@font-face{font-family:Studio;src:url(Inter_700Bold.woff);font-weight:600 900;font-display:swap}
+body{font-family:Studio,Arial,sans-serif}
+.tab.selected{color:white;background:var(--blue);border-color:var(--blue)}
+.tab.selected small{background:#ffffff25;color:white}
 </style>
 </head>
 <body><main class="wrap">

@@ -734,6 +734,7 @@
     state.freeTerminalCodes = freeTerminalCodes;
     saveState();
     editor.setValue(freeTerminalCodes[EXPERIMENT_KEY]);
+    window.PythonStudio?.show(11);
     lessonBadge.textContent = 'ЗАНЯТИЕ 11 · ЭКСПЕРИМЕНТ';
     taskTitle.textContent = 'Эксперимент: знакомство со строкой';
     taskShort.textContent = 'Измени код, запусти его и проверь, как работают длина, индексы и операции со строками.';
@@ -835,6 +836,7 @@
     reviewNavButton.title = 'Проверить знания по теме «Строки»';
     reviewNavButton.onclick = function () { openQuiz(null, LESSON_ID); };
     body.insertBefore(reviewNavButton,firstItem);
+    window.PythonStudio?.decorateLinks(body);
 
     const note=body.querySelector('.task-locked-note');
     if(note&&!getProgress().quizDone)note.textContent='Изучи теорию и пройди повторение, чтобы открыть первую задачу.';
