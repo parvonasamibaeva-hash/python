@@ -63,7 +63,8 @@ body.modal-open #mobileMenuToggle {visibility:hidden}
 #taskView .card,#taskView .io-block,#taskView .editor-wrap,#taskView .test-data {
   min-width:0;max-width:100%;overflow-wrap:anywhere
 }
-#taskView .test-data,#taskView pre,#taskView .test-code {overflow-x:auto;max-width:100%}
+/* CodeMirror manages its own lines and measuring elements. */
+#taskView .test-data,#taskView pre:not(.CodeMirror pre),#taskView .test-code {overflow-x:auto;max-width:100%}
 #taskView .test-table {width:100%;min-width:0;table-layout:fixed}
 #taskView .test-table th,#taskView .test-table td {white-space:normal;padding:9px 6px}
 #taskView .test-table :is(td,th):last-child {display:none}

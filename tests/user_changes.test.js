@@ -19,12 +19,11 @@ test('lesson 5 active catalog no longer contains task 13', () => {
   assert.match(index, /title:"Задача 14\. Играем в рулетку"/);
 });
 
-test('editor height follows the number of code lines', () => {
-  assert.match(index, /const EDITOR_MIN_HEIGHT=160/);
-  assert.match(index, /function resizeEditorToContent\(\)/);
-  assert.match(index, /editor\.lineCount\(\)\*lineHeight/);
-  assert.match(index, /editor\.setSize\(null,contentHeight\+'px'\)/);
-  assert.match(index, /editor\.on\('change',\(\)=>\{resizeEditorToContent\(\)/);
+test('editor grows with wrapped lines and keeps its minimum height', () => {
+  assert.match(index, /\.CodeMirror\{height:auto;min-height:160px/);
+  assert.match(index, /lineWrapping:true/);
+  assert.match(index, /viewportMargin:Infinity/);
+  assert.doesNotMatch(index, /editor\.lineCount\(\)\*lineHeight/);
 });
 
 test('lesson 8 has its own ten-question quiz with two bonus questions', () => {
