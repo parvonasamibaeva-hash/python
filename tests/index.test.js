@@ -31,8 +31,11 @@ test('task submissions carry a stable id and bounded network request', () => {
 });
 
 test('local progress and Python input checks remain wired', () => {
-  assert.match(html, /editor\.on\('change'/);
-  assert.match(html, /saveState\(\)/);
+  // The CodeMirror 'changes' event batches a multi-line edit into one save.
+  const handler = html.split("\n").find(line => line.startsWith("editor.on('changes'"));
+  assert.ok(handler, 'listen for grouped edits');
+  assert.match(handler, /state\.codes\[t\.key\]=editor\.getValue\(\)/);
+  assert.match(handler, /saveState\(\)/);
   assert.match(functionBody('runOneTest'), /inputfun/);
   assert.match(functionBody('checkTask'), /PythonTaskChecker\.run/);
   assert.match(html, /src="checker\.js(?:\?[^"]*)?"/);
